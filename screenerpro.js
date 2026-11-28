@@ -45,7 +45,7 @@ var PRESETS={
 'Quality':[{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}],
 'Pemula (Longgar)':[{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
 'Cash Cow':[{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
-'Turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}]
+'Turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}],
 'Buy the Dip':[{m:'ret1y',op:'<',v:-5},{m:'roe',op:'>',v:10},{m:'pe',op:'<',v:20},{m:'mos',op:'>',v:10},{m:'rsi',op:'<',v:45}]
 };
 var FUND_CACHE={
