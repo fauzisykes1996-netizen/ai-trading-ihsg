@@ -1,4 +1,4 @@
-/* screenerpro v3 - Screener Peluang Hari Ini: layout longgar mobile + mode layar penuh + rules 2 baris + indeks wrap penuh + input 16px anti-zoom iOS */
+/* screenerpro v4 - Screener Peluang Hari Ini: preset realistis + info diagnostik gagal + mode "hampir lulus" */
 (function(){
 if(!window.P||!window.SW)return;
 var SW=window.SW;
@@ -42,9 +42,12 @@ var PRESETS={
 'Growth Murah':[{m:'revG',op:'>',v:10},{m:'niG',op:'>',v:10},{m:'roe',op:'>',v:15},{m:'pe',op:'<',v:25}],
 'Dividen':[{m:'divY',op:'>',v:3},{m:'pe',op:'<',v:15},{m:'de',op:'<',v:100},{m:'roe',op:'>',v:10}],
 'Momentum Sehat':[{m:'ret1y',op:'>',v:10},{m:'slope',op:'>',v:0},{m:'rsi',op:'<',v:70},{m:'vr',op:'>',v:1}],
-'Quality':[{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}]
+'Quality':[{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}],
+'Pemula (Longgar)':[{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
+'Cash Cow':[{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
+' turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}]
 };
-function rules(){var r=lsJSON('sp_rules',null);if(Array.isArray(r)&&r.length)return r;return PRESETS['Value Dalam'].slice();}
+function rules(){var r=lsJSON('sp_rules',null);if(Array.isArray(r)&&r.length)return r;return PRESETS['Pemula (Longgar)'].slice();}
 function saveRules(r){saveLS('sp_rules',r);}
 function indices(){var r=lsJSON('sp_idx',null);if(Array.isArray(r)&&r.length)return r;return ['LQ45','IDX80'];}
 function saveIndices(r){saveLS('sp_idx',r);}
@@ -141,6 +144,11 @@ return v>=t;
 function failReason(row,rs){
 for(var i=0;i<rs.length;i++){if(!passRule(row,rs[i]))return metLabel(rs[i].m)+' '+rs[i].op+' '+rs[i].v;}
 return 'data tidak lengkap';
+}
+function failCount(row,rs){
+var c=0;
+for(var i=0;i<rs.length;i++){if(!passRule(row,rs[i]))c++;}
+return c;
 }
 function scoreOf(m){
 if(!m)return 0;
@@ -239,13 +247,16 @@ var rs=rules();
 var rows=currentRows();
 var q=(document.getElementById('spSearch')||{}).value||'';
 q=q.toUpperCase();
-var pass=[];var fail=[];
+var pass=[];var fail=[];var nearMiss=[];
 for(var i=0;i<rows.length;i++){
 var ok=true;
+var fc=failCount(rows[i],rs);
 for(var r=0;r<rs.length;r++){if(!passRule(rows[i],rs[r])){ok=false;break;}}
-if(ok)pass.push(rows[i]);else fail.push(rows[i]);
+if(ok)pass.push(rows[i]);
+else if(fc<=Math.ceil(rs.length/2))nearMiss.push(rows[i]);
+else fail.push(rows[i]);
 }
-if(q){pass=pass.filter(function(x){return x.code.indexOf(q)>=0;});fail=fail.filter(function(x){return x.code.indexOf(q)>=0;});}
+if(q){pass=pass.filter(function(x){return x.code.indexOf(q)>=0;});fail=fail.filter(function(x){return x.code.indexOf(q)>=0;});nearMiss=nearMiss.filter(function(x){return x.code.indexOf(q)>=0;});}
 var sortSel=document.getElementById('spSort');
 var sk=sortSel?sortSel.value:'score';
 var dirBtn=document.getElementById('spDir');
@@ -255,8 +266,9 @@ var av=sk==='score'?a.score:(a.m&&a.m[sk]!=null?a.m[sk]:-1e9);
 var bv=sk==='score'?b.score:(b.m&&b.m[sk]!=null?b.m[sk]:-1e9);
 return desc?bv-av:av-bv;
 });
+nearMiss.sort(function(a,b){return b.score-a.score;});
 var note=document.getElementById('spNote');
-if(note)note.innerText='Universe '+universe().length+' saham • lolos '+pass.length+' • gagal '+fail.length+' • cache '+(scanCache?new Date(scanCache.t).toLocaleTimeString('id-ID'):'-');
+if(note)note.innerText='Universe '+universe().length+' saham • lolos '+pass.length+' • hampir lulus '+nearMiss.length+' • gagal '+fail.length+' • cache '+(scanCache?new Date(scanCache.t).toLocaleTimeString('id-ID'):'-');
 var h='';
 var bulkN=Object.keys(bulk).length;
 if(bulkN>0){
@@ -274,6 +286,14 @@ h+='<span style="display:flex;align-items:center;gap:10px;min-width:0;"><input t
 h+='<span style="text-align:right;flex:0 0 auto;"><span class="sp3-tier '+tier+'">'+f1(row.score)+'</span><br><span style="font-size:0.75rem;font-family:var(--mono);color:#e2e8f0;">'+fmt(m.price)+'</span></span>';
 h+='</div>';
 }
+var showNear=document.getElementById('spNearMiss');
+if(showNear&&showNear.checked&&nearMiss.length){
+h+='<div class="sp3-sec">🟡 Hampir lulus ('+nearMiss.length+') — longgarkan 1-2 aturan</div>';
+for(var n=0;n<nearMiss.length;n++){
+var nr=nearMiss[n];var m2=nr.m||{};
+h+='<div class="sp3-row" style="opacity:.85;" onclick="SCREENERPRO.drawer(\''+nr.code+'\')"><span><strong>'+nr.code+'</strong> <span style="font-size:0.7rem;color:#fbbf24;">hampir lulus • skor '+f1(nr.score)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+fmt(m2.price)+'</span></div>';
+}
+}
 var showF=document.getElementById('spFailed');
 if(showF&&showF.checked&&fail.length){
 h+='<div class="sp3-sec">✕ Tidak lolos ('+fail.length+')</div>';
@@ -282,7 +302,7 @@ var fr=fail[f];
 h+='<div class="sp3-row" style="opacity:.65;" onclick="SCREENERPRO.drawer(\''+fr.code+'\')"><span><strong>'+fr.code+'</strong> <span style="font-size:0.7rem;color:#f87171;">gagal: '+failReason(fr,rs)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+f1(fr.score)+'</span></div>';
 }
 }
-h+='<div style="font-size:0.66rem;color:#64748b;margin-top:10px;line-height:1.6;">Fair value model = rata-rata (EPS×12, BV×ROE/12). MOS = (fair−harga)/fair. Snapshot konstituen indeks per Nov 2026; BUKAN rekomendasi beli.</div>';
+h+='<div style="font-size:0.66rem;color:#64748b;margin-top:10px;line-height:1.6;">Fair value model = rata-rata (EPS×12, BV×ROE/12). MOS = (fair−harga)/fair. Snapshot konstituen indeks per Nov 2026; BUKAN rekomendasi beli.<br><strong>Kenapa banyak yang tidak lulus?</strong> (1) Data fundamental tidak lengkap untuk saham kecil/illiquid, (2) Aturan preset terlalu ketat (terutama "Value Dalam" butuh 7 kondisi), (3) Model MOS sederhana bisa negatif untuk saham growth.</div>';
 out.innerHTML=h;
 }
 function renderRules(){
@@ -390,6 +410,7 @@ h+='<button class="sp3-mini" onclick="SCREENERPRO.viewDel()">🗑</button>';
 h+='</div>';
 h+='<div id="spUndo" class="sp3-undo" style="display:none;"></div>';
 h+='<label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;color:var(--text-muted);margin:6px 0;"><input type="checkbox" id="spFailed" style="margin-top:0;width:18px;height:18px;" onchange="SCREENERPRO.live()"> tampilkan yang tidak lolos</label>';
+h+='<label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;color:var(--text-muted);margin:6px 0;"><input type="checkbox" id="spNearMiss" style="margin-top:0;width:18px;height:18px;" onchange="SCREENERPRO.live()"> tampilkan yang hampir lulus (longgar 1-2 aturan)</label>';
 h+='<div id="spNote" style="font-size:0.74rem;color:var(--text-muted);margin-bottom:8px;"></div>';
 h+='<div class="sp3-sec">Hasil</div>';
 h+='<div id="spResults"></div>';
@@ -558,4 +579,4 @@ toast('📓 '+code+' tercatat ke jurnal.');
 };
 setTimeout(mount,1200);
 })();
-/* END screenerpro v3 */
+/* END screenerpro v4 */
