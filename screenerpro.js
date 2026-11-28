@@ -37,17 +37,18 @@ var MET=[
 {k:'slope',lab:'Slope MA50 (%)'}
 ];
 var OPS=['<','<=','>','>='];
-var PRESETS={
-'Value Dalam':[{m:'ret1y',op:'<=',v:0},{m:'pe',op:'<',v:15},{m:'pbv',op:'<',v:1.5},{m:'roe',op:'>',v:12},{m:'revG',op:'>',v:1},{m:'niG',op:'>',v:5},{m:'mos',op:'>',v:20}],
-'Growth Murah':[{m:'revG',op:'>',v:10},{m:'niG',op:'>',v:10},{m:'roe',op:'>',v:15},{m:'pe',op:'<',v:25}],
-'Dividen':[{m:'divY',op:'>',v:3},{m:'pe',op:'<',v:15},{m:'de',op:'<',v:100},{m:'roe',op:'>',v:10}],
-'Momentum Sehat':[{m:'ret1y',op:'>',v:10},{m:'slope',op:'>',v:0},{m:'rsi',op:'<',v:70},{m:'vr',op:'>',v:1}],
-'Quality':[{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}],
-'Pemula (Longgar)':[{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
-'Cash Cow':[{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
-'Turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}],
-'Buy the Dip':[{m:'ret1y',op:'<',v:-5},{m:'roe',op:'>',v:10},{m:'pe',op:'<',v:20},{m:'mos',op:'>',v:10},{m:'rsi',op:'<',v:45}]
+var PRESETS = {
+  'Value Dalam': [{m:'ret1y',op:'<=',v:0},{m:'pe',op:'<',v:15},{m:'pbv',op:'<',v:1.5},{m:'roe',op:'>',v:12},{m:'revG',op:'>',v:1},{m:'niG',op:'>',v:5},{m:'mos',op:'>',v:20}],
+  'Growth Murah': [{m:'revG',op:'>',v:10},{m:'niG',op:'>',v:10},{m:'roe',op:'>',v:15},{m:'pe',op:'<',v:25}],
+  'Dividen': [{m:'divY',op:'>',v:3},{m:'pe',op:'<',v:15},{m:'de',op:'<',v:100},{m:'roe',op:'>',v:10}],
+  'Momentum Sehat': [{m:'ret1y',op:'>',v:10},{m:'slope',op:'>',v:0},{m:'rsi',op:'<',v:70},{m:'vr',op:'>',v:1}],
+  'Quality': [{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}],
+  'Pemula (Longgar)': [{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
+  'Cash Cow': [{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
+  'Turnaround': [{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}],
+  'Buy the Dip': [{m:'ret1y',op:'<',v:-5},{m:'roe',op:'>',v:10},{m:'pe',op:'<',v:20},{m:'mos',op:'>',v:10},{m:'rsi',op:'<',v:45}]
 };
+
 var FUND_CACHE={
 'BBCA':{pe:24,pbv:4.5,roe:20,de:800,revG:12,niG:10,niB:60000,mcB:1500000,divY:2.5},
 'BBRI':{pe:13,pbv:2.2,roe:17,de:700,revG:15,niG:12,niB:60000,mcB:750000,divY:4},
