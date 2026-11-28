@@ -46,7 +46,7 @@ var PRESETS={
 'Pemula (Longgar)':[{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
 'Cash Cow':[{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
 'Turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}]
-'Buy the Dip':[{m:'ret1y',op:'<',v:-5},{m:'roe',op:'>',v:10},{m:'pe',op:'<',v:20},{m:'mos',op:'>',v:10},{m:'rsi',op:'<',v:45}],
+'Buy the Dip':[{m:'ret1y',op:'<',v:-5},{m:'roe',op:'>',v:10},{m:'pe',op:'<',v:20},{m:'mos',op:'>',v:10},{m:'rsi',op:'<',v:45}]
 };
 var FUND_CACHE={
 'BBCA':{pe:24,pbv:4.5,roe:20,de:800,revG:12,niG:10,niB:60000,mcB:1500000,divY:2.5},
