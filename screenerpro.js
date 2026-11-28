@@ -1,4 +1,4 @@
-/* screenerpro v4 - Screener Peluang Hari Ini: preset realistis + info diagnostik gagal + mode "hampir lulus" */
+/* screenerpro v5 - Screener Peluang Hari Ini: 3 lapis fallback fundamental (quoteSummary -> v6 quote -> hardcode) + indikator sumber data */
 (function(){
 if(!window.P||!window.SW)return;
 var SW=window.SW;
@@ -45,7 +45,75 @@ var PRESETS={
 'Quality':[{m:'roe',op:'>',v:15},{m:'de',op:'<',v:80},{m:'niG',op:'>',v:0},{m:'pe',op:'<',v:20}],
 'Pemula (Longgar)':[{m:'pe',op:'<',v:20},{m:'roe',op:'>',v:10}],
 'Cash Cow':[{m:'divY',op:'>',v:2},{m:'pe',op:'<',v:12}],
-' turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}]
+'Turnaround':[{m:'ret1y',op:'<',v:-20},{m:'niG',op:'>',v:0},{m:'mos',op:'>',v:10}]
+};
+var FUND_CACHE={
+'BBCA':{pe:24,pbv:4.5,roe:20,de:800,revG:12,niG:10,niB:60000,mcB:1500000,divY:2.5},
+'BBRI':{pe:13,pbv:2.2,roe:17,de:700,revG:15,niG:12,niB:60000,mcB:750000,divY:4},
+'BMRI':{pe:11,pbv:2,roe:18,de:900,revG:18,niG:20,niB:50000,mcB:600000,divY:3},
+'BBNI':{pe:9,pbv:1.2,roe:13,de:800,revG:10,niG:8,niB:25000,mcB:200000,divY:3.5},
+'TLKM':{pe:18,pbv:3,roe:16,de:80,revG:8,niG:5,niB:20000,mcB:350000,divY:4},
+'ASII':{pe:10,pbv:1.8,roe:18,de:60,revG:5,niG:-5,niB:20000,mcB:200000,divY:4},
+'UNVR':{pe:35,pbv:15,roe:45,de:100,revG:3,niG:-10,niB:5000,mcB:150000,divY:5},
+'ICBP':{pe:20,pbv:5,roe:25,de:50,revG:8,niG:10,niB:5000,mcB:100000,divY:2},
+'INDF':{pe:15,pbv:2.5,roe:16,de:80,revG:10,niG:12,niB:5000,mcB:80000,divY:2},
+'KLBF':{pe:25,pbv:8,roe:30,de:30,revG:12,niG:15,niB:2000,mcB:50000,divY:1},
+'ADRO':{pe:8,pbv:1.5,roe:20,de:40,revG:-5,niG:-20,niB:10000,mcB:80000,divY:8},
+'PTBA':{pe:6,pbv:1.2,roe:25,de:20,revG:-10,niG:-30,niB:7000,mcB:40000,divY:10},
+'ITMG':{pe:5,pbv:1,roe:30,de:30,revG:-15,niG:-40,niB:6000,mcB:30000,divY:12},
+'ANTM':{pe:15,pbv:2,roe:15,de:40,revG:20,niG:30,niB:3000,mcB:40000,divY:1},
+'MDKA':{pe:20,pbv:2.5,roe:12,de:50,revG:15,niG:20,niB:1500,mcB:30000,divY:0.5},
+'INCO':{pe:12,pbv:1.8,roe:15,de:30,revG:5,niG:-5,niB:3500,mcB:40000,divY:3},
+'TPIA':{pe:10,pbv:1.5,roe:18,de:100,revG:20,niG:25,niB:5000,mcB:50000,divY:1},
+'BRPT':{pe:8,pbv:1,roe:15,de:150,revG:10,niG:15,niB:5000,mcB:40000,divY:2},
+'CPIN':{pe:20,pbv:3,roe:15,de:60,revG:15,niG:20,niB:2500,mcB:50000,divY:1},
+'JPFA':{pe:12,pbv:2,roe:18,de:80,revG:10,niG:15,niB:2500,mcB:30000,divY:2},
+'MAPI':{pe:25,pbv:4,roe:15,de:100,revG:15,niG:20,niB:1000,mcB:20000,divY:1},
+'ACES':{pe:30,pbv:2,roe:8,de:150,revG:10,niG:50,niB:500,mcB:15000,divY:0},
+'AMRT':{pe:35,pbv:10,roe:30,de:200,revG:20,niG:25,niB:1000,mcB:30000,divY:0.5},
+'ESSA':{pe:15,pbv:2,roe:12,de:80,revG:5,niG:10,niB:1500,mcB:20000,divY:2},
+'MEDC':{pe:10,pbv:1.5,roe:15,de:100,revG:8,niG:12,niB:2500,mcB:25000,divY:1},
+'PGAS':{pe:8,pbv:1,roe:12,de:150,revG:5,niG:10,niB:4000,mcB:30000,divY:3},
+'SMGR':{pe:15,pbv:2.5,roe:18,de:30,revG:5,niG:8,niB:3500,mcB:50000,divY:3},
+'INTP':{pe:12,pbv:2,roe:20,de:40,revG:3,niG:5,niB:2500,mcB:30000,divY:4},
+'UNTR':{pe:10,pbv:2,roe:20,de:50,revG:10,niG:15,niB:6000,mcB:60000,divY:5},
+'AALI':{pe:15,pbv:2,roe:12,de:60,revG:5,niG:8,niB:1500,mcB:20000,divY:3},
+'BRIS':{pe:25,pbv:3,roe:12,de:900,revG:25,niG:30,niB:3000,mcB:80000,divY:1},
+'BBTN':{pe:8,pbv:0.8,roe:10,de:1000,revG:15,niG:20,niB:4000,mcB:30000,divY:2},
+'TOWR':{pe:15,pbv:2,roe:15,de:200,revG:10,niG:15,niB:2500,mcB:40000,divY:1},
+'TBIG':{pe:12,pbv:1.5,roe:12,de:250,revG:8,niG:10,niB:2000,mcB:25000,divY:2},
+'EXCL':{pe:10,pbv:1.2,roe:15,de:300,revG:5,niG:8,niB:2000,mcB:20000,divY:3},
+'ISAT':{pe:12,pbv:1.5,roe:18,de:250,revG:8,niG:12,niB:2000,mcB:25000,divY:2},
+'EMTK':{pe:15,pbv:1,roe:8,de:100,revG:5,niG:-5,niB:1000,mcB:15000,divY:1},
+'SCMA':{pe:20,pbv:2,roe:10,de:80,revG:15,niG:20,niB:1000,mcB:20000,divY:0},
+'MNCN':{pe:10,pbv:0.8,roe:8,de:150,revG:5,niG:10,niB:1000,mcB:10000,divY:1},
+'GOTO':{pe:null,pbv:2,roe:-20,de:50,revG:30,niG:-10,niB:-5000,mcB:80000,divY:0},
+'AMMN':{pe:20,pbv:3,roe:10,de:40,revG:50,niG:100,niB:3000,mcB:60000,divY:0},
+'NCKL':{pe:25,pbv:3,roe:12,de:50,revG:20,niG:30,niB:1500,mcB:40000,divY:0.5},
+'MBMA':{pe:15,pbv:2,roe:15,de:60,revG:10,niG:15,niB:1500,mcB:25000,divY:1},
+'HRUM':{pe:10,pbv:1.5,roe:18,de:40,revG:5,niG:10,niB:2000,mcB:20000,divY:2},
+'AKRA':{pe:12,pbv:1.8,roe:15,de:50,revG:8,niG:12,niB:2000,mcB:25000,divY:2},
+'BUKA':{pe:null,pbv:3,roe:-30,de:30,revG:40,niG:-20,niB:-2000,mcB:30000,divY:0},
+'RAJA':{pe:15,pbv:2,roe:12,de:80,revG:10,niG:15,niB:1000,mcB:15000,divY:1},
+'DSNG':{pe:20,pbv:3,roe:15,de:60,revG:15,niG:20,niB:500,mcB:10000,divY:1},
+'TAPG':{pe:15,pbv:2,roe:12,de:70,revG:8,niG:10,niB:1000,mcB:15000,divY:2},
+'LSIP':{pe:10,pbv:1,roe:10,de:30,revG:5,niG:8,niB:1000,mcB:10000,divY:3},
+'SIMP':{pe:12,pbv:1.2,roe:10,de:40,revG:5,niG:8,niB:800,mcB:8000,divY:2},
+'MIKA':{pe:30,pbv:8,roe:25,de:100,revG:20,niG:25,niB:700,mcB:20000,divY:0},
+'HEAL':{pe:25,pbv:5,roe:20,de:80,revG:15,niG:20,niB:600,mcB:15000,divY:0.5},
+'SIDO':{pe:20,pbv:4,roe:20,de:20,revG:10,niG:12,niB:500,mcB:10000,divY:2},
+'MYOR':{pe:25,pbv:6,roe:25,de:30,revG:12,niG:15,niB:500,mcB:12000,divY:1},
+'ULTJ':{pe:15,pbv:2,roe:15,de:40,revG:8,niG:10,niB:500,mcB:8000,divY:2},
+'ROTI':{pe:18,pbv:3,roe:18,de:50,revG:10,niG:12,niB:400,mcB:8000,divY:1},
+'DMAS':{pe:20,pbv:3,roe:15,de:60,revG:10,niG:12,niB:500,mcB:10000,divY:1},
+'SSIA':{pe:15,pbv:1.5,roe:10,de:200,revG:5,niG:8,niB:500,mcB:8000,divY:1},
+'CTRA':{pe:10,pbv:1,roe:10,de:100,revG:5,niG:8,niB:1500,mcB:15000,divY:2},
+'SMRA':{pe:12,pbv:1.2,roe:10,de:150,revG:8,niG:10,niB:800,mcB:10000,divY:1},
+'PWON':{pe:15,pbv:0.8,roe:5,de:200,revG:5,niG:10,niB:500,mcB:8000,divY:1},
+'JSMR':{pe:20,pbv:3,roe:15,de:150,revG:10,niG:12,niB:1000,mcB:20000,divY:1},
+'WIKA':{pe:10,pbv:1,roe:10,de:200,revG:5,niG:8,niB:1000,mcB:10000,divY:2},
+'PTPP':{pe:12,pbv:1,roe:8,de:250,revG:5,niG:5,niB:800,mcB:8000,divY:1},
+'ADHI':{pe:15,pbv:1,roe:5,de:300,revG:5,niG:-5,niB:500,mcB:5000,divY:1}
 };
 function rules(){var r=lsJSON('sp_rules',null);if(Array.isArray(r)&&r.length)return r;return PRESETS['Pemula (Longgar)'].slice();}
 function saveRules(r){saveLS('sp_rules',r);}
@@ -122,7 +190,11 @@ st.textContent=''
 +'.sp3-drawer::-webkit-scrollbar-track{background:rgba(163,230,53,.07);}'
 +'.sp3-drawer::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a3e635,#38bdf8);border-radius:9px;}'
 +'.sp3-drawer.on{transform:translateX(0);}'
-+'.sp3-undo{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid rgba(251,191,36,.4);border-radius:12px;background:rgba(251,191,36,.08);margin:8px 0;}';
++'.sp3-undo{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid rgba(251,191,36,.4);border-radius:12px;background:rgba(251,191,36,.08);margin:8px 0;}'
++'.sp3-src{display:inline-flex;align-items:center;gap:4px;font-size:0.66rem;padding:3px 8px;border-radius:6px;font-weight:700;}'
++'.sp3-src-live{background:rgba(34,197,94,.2);color:#22c55e;}'
++'.sp3-src-quote{background:rgba(56,189,248,.2);color:#38bdf8;}'
++'.sp3-src-cache{background:rgba(251,191,36,.2);color:#fbbf24;}';
 document.head.appendChild(st);
 }
 var scanCache=lsJSON('sp_cache',null);
@@ -165,7 +237,7 @@ s+=m.ret1y!=null&&m.ret1y>0?0.5:0;
 s+=m.slope!=null&&m.slope>0?0.5:0;
 return Math.round(s*10)/10;
 }
-async function fundOf(code){
+async function fundOfYahoo(code){
 try{
 if(!GAS_PROXY)return null;
 var u='https://query1.finance.yahoo.com/v10/finance/quoteSummary/'+code+'.JK?modules=summaryDetail,defaultKeyStatistics,financialData';
@@ -177,8 +249,35 @@ var res=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0];
 if(!res)return null;
 var sd=res.summaryDetail||{},ks=res.defaultKeyStatistics||{},fd=res.financialData||{};
 function num(o){return o&&o.raw!=null?o.raw:null;}
-return{pe:num(sd.trailingPE),pbv:num(ks.priceToBook)||num(sd.priceToBook),eps:num(ks.trailingEps),bv:num(ks.bookValue),roe:num(fd.returnOnEquity)!=null?num(fd.returnOnEquity)*100:null,revG:num(fd.revenueGrowth)!=null?num(fd.revenueGrowth)*100:null,niG:num(fd.earningsGrowth)!=null?num(fd.earningsGrowth)*100:null,niB:num(ks.netIncomeToCommon)!=null?num(ks.netIncomeToCommon)/1e9:null,mcB:num(sd.marketCap)!=null?num(sd.marketCap)/1e9:null,divY:num(sd.dividendYield)!=null?num(sd.dividendYield)*100:null,de:num(ks.debtToEquity)||num(fd.debtToEquity)};
+return{pe:num(sd.trailingPE),pbv:num(ks.priceToBook)||num(sd.priceToBook),eps:num(ks.trailingEps),bv:num(ks.bookValue),roe:num(fd.returnOnEquity)!=null?num(fd.returnOnEquity)*100:null,revG:num(fd.revenueGrowth)!=null?num(fd.revenueGrowth)*100:null,niG:num(fd.earningsGrowth)!=null?num(fd.earningsGrowth)*100:null,niB:num(ks.netIncomeToCommon)!=null?num(ks.netIncomeToCommon)/1e9:null,mcB:num(sd.marketCap)!=null?num(sd.marketCap)/1e9:null,divY:num(sd.dividendYield)!=null?num(sd.dividendYield)*100:null,de:num(ks.debtToEquity)||num(fd.debtToEquity),src:'live'};
 }catch(e){return null;}
+}
+async function fundOfQuote(code){
+try{
+if(!GAS_PROXY)return null;
+var u='https://query1.finance.yahoo.com/v6/finance/quote?symbols='+code+'.JK';
+var r=await fetch(GAS_PROXY+'?url='+encodeURIComponent(u));
+if(!r.ok)return null;
+var wrap=JSON.parse(await r.text());
+var j=JSON.parse(wrap.body||'null');
+var q=j&&j.quoteResponse&&j.quoteResponse.result&&j.quoteResponse.result[0];
+if(!q)return null;
+function n(v){return v!=null&&isFinite(v)?v:null;}
+return{pe:n(q.trailingPE),pbv:n(q.priceToBook),roe:n(q.returnOnEquity)?n(q.returnOnEquity)*100:null,de:n(q.debtToEquity),revG:null,niG:null,niB:n(q.netIncome)?n(q.netIncome)/1e9:null,mcB:n(q.marketCap)?n(q.marketCap)/1e9:null,divY:n(q.dividendYield)?n(q.dividendYield)*100:null,eps:null,bv:null,src:'quote'};
+}catch(e){return null;}
+}
+function fundOfCache(code){
+var c=FUND_CACHE[code];
+if(!c)return null;
+return{pe:c.pe,pbv:c.pbv,roe:c.roe,de:c.de,revG:c.revG,niG:c.niG,niB:c.niB,mcB:c.mcB,divY:c.divY,eps:null,bv:null,src:'cache'};
+}
+async function fundOf(code){
+var f=await fundOfYahoo(code);
+if(f)return f;
+await new Promise(function(res){setTimeout(res,500);});
+var f2=await fundOfQuote(code);
+if(f2)return f2;
+return fundOfCache(code);
 }
 async function scan(force){
 var btn=document.getElementById('spScan');
@@ -202,7 +301,7 @@ return Promise.all([fundOf(code),SW.candle(code,'1y').catch(function(){return nu
 settled.forEach(function(res,i){
 if(res.status!=='fulfilled')return;
 var code=chunk[i];var F=res.value[0];var candle=res.value[1];
-var m=F?{pe:F.pe,pbv:F.pbv,roe:F.roe,revG:F.revG,niG:F.niG,niB:F.niB,mcB:F.mcB,divY:F.divY,de:F.de}:{};
+var m=F?{pe:F.pe,pbv:F.pbv,roe:F.roe,revG:F.revG,niG:F.niG,niB:F.niB,mcB:F.mcB,divY:F.divY,de:F.de,src:F.src}:{};
 var price=null;
 if(candle){
 var A=SW.arrays(candle);var n=A.c.length;
@@ -239,6 +338,12 @@ var rows=(scanCache&&scanCache.rows)?scanCache.rows:[];
 var out=[];
 for(var i=0;i<rows.length;i++){if(uni.indexOf(rows[i].code)>=0)out.push(rows[i]);}
 return out;
+}
+function srcBadge(src){
+if(!src)return '';
+if(src==='live')return '<span class="sp3-src sp3-src-live">📡 Live</span>';
+if(src==='quote')return '<span class="sp3-src sp3-src-quote">🔄 Quote</span>';
+return '<span class="sp3-src sp3-src-cache">📚 Cache</span>';
 }
 function renderResults(){
 var out=document.getElementById('spResults');
@@ -282,7 +387,7 @@ var row=pass[p];var m=row.m||{};
 var tier=row.score>=7?'sp3-t3':row.score>=5?'sp3-t2':row.score>=3?'sp3-t1':'sp3-t0';
 var fire=row.score>=7?' 🔥':'';
 h+='<div class="sp3-row" onclick="SCREENERPRO.drawer(\''+row.code+'\')">';
-h+='<span style="display:flex;align-items:center;gap:10px;min-width:0;"><input type="checkbox" '+(bulk[row.code]?'checked':'')+' onclick="event.stopPropagation();SCREENERPRO.bulkToggle(\''+row.code+'\')" style="margin-top:0;width:20px;height:20px;flex:0 0 20px;"><span style="min-width:0;"><strong style="color:#fff;font-size:0.95rem;">'+row.code+'</strong>'+fire+' <span style="font-size:0.72rem;color:var(--text-muted);">skor '+f1(row.score)+' • MOS '+(m.mos!=null?(m.mos>=0?'+':'')+f1(m.mos)+'%':'-')+'</span><br><span style="font-size:0.7rem;color:#94a3b8;font-family:var(--mono);">PER '+f1(m.pe)+' • PBV '+f1(m.pbv)+' • ROE '+f1(m.roe)+'%</span></span></span>';
+h+='<span style="display:flex;align-items:center;gap:10px;min-width:0;"><input type="checkbox" '+(bulk[row.code]?'checked':'')+' onclick="event.stopPropagation();SCREENERPRO.bulkToggle(\''+row.code+'\')" style="margin-top:0;width:20px;height:20px;flex:0 0 20px;"><span style="min-width:0;"><strong style="color:#fff;font-size:0.95rem;">'+row.code+'</strong>'+fire+' '+srcBadge(m.src)+' <span style="font-size:0.72rem;color:var(--text-muted);">skor '+f1(row.score)+' • MOS '+(m.mos!=null?(m.mos>=0?'+':'')+f1(m.mos)+'%':'-')+'</span><br><span style="font-size:0.7rem;color:#94a3b8;font-family:var(--mono);">PER '+f1(m.pe)+' • PBV '+f1(m.pbv)+' • ROE '+f1(m.roe)+'%</span></span></span>';
 h+='<span style="text-align:right;flex:0 0 auto;"><span class="sp3-tier '+tier+'">'+f1(row.score)+'</span><br><span style="font-size:0.75rem;font-family:var(--mono);color:#e2e8f0;">'+fmt(m.price)+'</span></span>';
 h+='</div>';
 }
@@ -291,7 +396,7 @@ if(showNear&&showNear.checked&&nearMiss.length){
 h+='<div class="sp3-sec">🟡 Hampir lulus ('+nearMiss.length+') — longgarkan 1-2 aturan</div>';
 for(var n=0;n<nearMiss.length;n++){
 var nr=nearMiss[n];var m2=nr.m||{};
-h+='<div class="sp3-row" style="opacity:.85;" onclick="SCREENERPRO.drawer(\''+nr.code+'\')"><span><strong>'+nr.code+'</strong> <span style="font-size:0.7rem;color:#fbbf24;">hampir lulus • skor '+f1(nr.score)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+fmt(m2.price)+'</span></div>';
+h+='<div class="sp3-row" style="opacity:.85;" onclick="SCREENERPRO.drawer(\''+nr.code+'\')"><span><strong>'+nr.code+'</strong> '+srcBadge(m2.src)+' <span style="font-size:0.7rem;color:#fbbf24;">hampir lulus • skor '+f1(nr.score)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+fmt(m2.price)+'</span></div>';
 }
 }
 var showF=document.getElementById('spFailed');
@@ -299,10 +404,10 @@ if(showF&&showF.checked&&fail.length){
 h+='<div class="sp3-sec">✕ Tidak lolos ('+fail.length+')</div>';
 for(var f=0;f<fail.length;f++){
 var fr=fail[f];
-h+='<div class="sp3-row" style="opacity:.65;" onclick="SCREENERPRO.drawer(\''+fr.code+'\')"><span><strong>'+fr.code+'</strong> <span style="font-size:0.7rem;color:#f87171;">gagal: '+failReason(fr,rs)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+f1(fr.score)+'</span></div>';
+h+='<div class="sp3-row" style="opacity:.65;" onclick="SCREENERPRO.drawer(\''+fr.code+'\')"><span><strong>'+fr.code+'</strong> '+srcBadge(fr.m?fr.m.src:null)+' <span style="font-size:0.7rem;color:#f87171;">gagal: '+failReason(fr,rs)+'</span></span><span style="font-size:0.75rem;font-family:var(--mono);">'+f1(fr.score)+'</span></div>';
 }
 }
-h+='<div style="font-size:0.66rem;color:#64748b;margin-top:10px;line-height:1.6;">Fair value model = rata-rata (EPS×12, BV×ROE/12). MOS = (fair−harga)/fair. Snapshot konstituen indeks per Nov 2026; BUKAN rekomendasi beli.<br><strong>Kenapa banyak yang tidak lulus?</strong> (1) Data fundamental tidak lengkap untuk saham kecil/illiquid, (2) Aturan preset terlalu ketat (terutama "Value Dalam" butuh 7 kondisi), (3) Model MOS sederhana bisa negatif untuk saham growth.</div>';
+h+='<div style="font-size:0.66rem;color:#64748b;margin-top:10px;line-height:1.6;">📡 Live = Yahoo quoteSummary • 🔄 Quote = Yahoo v6 sederhana • 📚 Cache = data hardcode ~60 saham populer (perkiraan, perlu verifikasi).<br>Fair value model = rata-rata (EPS×12, BV×ROE/12). MOS = (fair−harga)/fair. Snapshot konstituen indeks per Nov 2026; BUKAN rekomendasi beli.</div>';
 out.innerHTML=h;
 }
 function renderRules(){
@@ -442,8 +547,10 @@ var dr=document.getElementById('spDrawer');
 if(!scrim){scrim=document.createElement('div');scrim.id='spScrim';scrim.className='sp3-scrim';scrim.onclick=function(){closeDrawer();};document.body.appendChild(scrim);}
 if(!dr){dr=document.createElement('div');dr.id='spDrawer';dr.className='sp3-drawer';document.body.appendChild(dr);}
 var rs=rules();
-var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:1.2rem;font-weight:900;color:#fff;">'+code+'</span><button class="sp3-mini" onclick="SCREENERPRO.close()">✕</button></div>';
+var srcLabel=srcBadge(m.src);
+var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:1.2rem;font-weight:900;color:#fff;">'+code+' '+srcLabel+'</span><button class="sp3-mini" onclick="SCREENERPRO.close()">✕</button></div>';
 h+='<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;line-height:1.6;">Harga '+fmt(m.price)+' • skor '+f1(row.score)+' • MOS '+(m.mos!=null?(m.mos>=0?'+':'')+f1(m.mos)+'%':'-')+' • fair model '+fmt(m.fair)+'</div>';
+if(m.src==='cache')h+='<div style="font-size:0.72rem;padding:6px 8px;border:1px solid rgba(251,191,36,.4);border-radius:10px;background:rgba(251,191,36,.08);margin-bottom:10px;color:var(--yellow);">⚠️ Data dari cache hardcode (perkiraan). Untuk data live, perbaiki bridge Apps Script dengan crumb.</div>';
 h+='<div class="metric-grid" style="margin-bottom:10px;">';
 var cells=[['PER',f1(m.pe)],['PBV',f1(m.pbv)],['ROE',f1(m.roe)+'%'],['DER',f1(m.de)+'%'],['Rev G',f1(m.revG)+'%'],['Laba G',f1(m.niG)+'%'],['Div Yield',f1(m.divY)+'%'],['Mkt Cap',fmt(m.mcB)+'M'],['Laba',fmt(m.niB)+'M'],['Ret 1y',f1(m.ret1y)+'%'],['RSI',f1(m.rsi)],['Vol R',f1(m.vr)]];
 for(var c=0;c<cells.length;c++){h+='<div class="metric-box"><div class="metric-label">'+cells[c][0]+'</div><div class="metric-value" style="font-size:0.95rem;">'+cells[c][1]+'</div></div>';}
@@ -579,4 +686,4 @@ toast('📓 '+code+' tercatat ke jurnal.');
 };
 setTimeout(mount,1200);
 })();
-/* END screenerpro v4 */
+/* END screenerpro v5 */
