@@ -1,4 +1,4 @@
-/* klinikpro v3 - Klinik Pro: result-first monitor hidup, seeded session, riwayat scroll+bulk+undo, edit chart manual-menang, valuasi multi-metode */
+/* klinikpro v5 - Klinik Pro: input kertas dipaksa menang & editable, auto-gagal bersih, cache luas + sintesis rasio, grade hanya metrik tersedia */
 (function(){
 if(!window.P)return;
 var NL=String.fromCharCode(10);
@@ -6,11 +6,105 @@ var CACHE={
 'BBCA':{eps:480,bvps:1850,rev:105000,ni:57000,eq:270000,debt:90000,ca:0,cl:0,shares:123000,div:270},
 'BBRI':{eps:480,bvps:2200,rev:200000,ni:60000,eq:320000,debt:120000,ca:0,cl:0,shares:151000,div:310},
 'BMRI':{eps:560,bvps:2800,rev:140000,ni:52000,eq:260000,debt:110000,ca:0,cl:0,shares:93000,div:350},
+'BBNI':{eps:620,bvps:5200,rev:90000,ni:25000,eq:190000,debt:80000,ca:0,cl:0,shares:37000,div:350},
 'TLKM':{eps:240,bvps:1400,rev:150000,ni:24000,eq:140000,debt:60000,ca:60000,cl:70000,shares:99000,div:170},
 'ASII':{eps:800,bvps:5200,rev:320000,ni:32000,eq:180000,debt:90000,ca:150000,cl:110000,shares:40000,div:500},
 'CPIN':{eps:180,bvps:1300,rev:60000,ni:3000,eq:26000,debt:18000,ca:30000,cl:20000,shares:16000,div:60},
 'ICBP':{eps:600,bvps:3000,rev:70000,ni:7000,eq:40000,debt:25000,ca:30000,cl:20000,shares:11000,div:200},
-'UNVR':{eps:180,bvps:300,rev:40000,ni:5000,eq:12000,debt:8000,ca:15000,cl:18000,shares:38000,div:140}
+'UNVR':{eps:180,bvps:300,rev:40000,ni:5000,eq:12000,debt:8000,ca:15000,cl:18000,shares:38000,div:140},
+'NCKL':{eps:29,bvps:230,rev:30000,ni:1500,eq:12500,debt:6000,ca:9000,cl:7000,shares:52000,div:15},
+'ADMR':{eps:64,bvps:260,rev:20000,ni:1200,eq:8600,debt:4000,ca:6000,cl:4500,shares:19000,div:60},
+'ANTM':{eps:125,bvps:830,rev:40000,ni:3000,eq:20000,debt:8000,ca:18000,cl:12000,shares:24000,div:120},
+'PTBA':{eps:610,bvps:2050,rev:40000,ni:7000,eq:28000,debt:5000,ca:20000,cl:12000,shares:11500,div:600},
+'ITMG':{eps:5300,bvps:17700,rev:30000,ni:6000,eq:20000,debt:4000,ca:16000,cl:9000,shares:1130,div:6300},
+'ADRO':{eps:310,bvps:1240,rev:60000,ni:10000,eq:50000,debt:15000,ca:30000,cl:20000,shares:32000,div:250},
+'INCO':{eps:350,bvps:2900,rev:25000,ni:3500,eq:23000,debt:6000,ca:12000,cl:8000,shares:10000,div:100},
+'MDKA':{eps:125,bvps:500,rev:25000,ni:1500,eq:12500,debt:9000,ca:10000,cl:8000,shares:12000,div:12},
+'SMGR':{eps:420,bvps:2800,rev:40000,ni:3500,eq:19000,debt:12000,ca:15000,cl:14000,shares:8300,div:120},
+'INTP':{eps:680,bvps:3400,rev:20000,ni:2500,eq:12500,debt:4000,ca:8000,cl:6000,shares:3700,div:270},
+'UNTR':{eps:2000,bvps:10000,rev:120000,ni:6000,eq:30000,debt:20000,ca:50000,cl:35000,shares:3000,div:1000},
+'PGAS':{eps:200,bvps:1650,rev:60000,ni:4000,eq:33000,debt:25000,ca:20000,cl:18000,shares:20000,div:60},
+'MEDC':{eps:100,bvps:660,rev:40000,ni:2500,eq:16500,debt:20000,ca:12000,cl:12000,shares:25000,div:10},
+'BRIS':{eps:65,bvps:540,rev:30000,ni:3000,eq:25000,debt:0,ca:0,cl:0,shares:46000,div:6},
+'JPFA':{eps:210,bvps:1050,rev:50000,ni:2500,eq:14000,debt:10000,ca:20000,cl:15000,shares:11700,div:40},
+'AMMN':{eps:13,bvps:43,rev:20000,ni:3000,eq:30000,debt:12000,ca:10000,cl:8000,shares:230000,div:0},
+'BRPT':{eps:50,bvps:330,rev:60000,ni:5000,eq:33000,debt:40000,ca:25000,cl:25000,shares:100000,div:10},
+'TPIA':{eps:23,bvps:150,rev:30000,ni:5000,eq:28000,debt:20000,ca:12000,cl:12000,shares:220000,div:2},
+'ESSA':{eps:130,bvps:650,rev:12000,ni:1500,eq:12500,debt:6000,ca:6000,cl:4000,shares:11500,div:26}
+};
+var RATIO={
+'AKRA':{pe:12,pbv:1.8,roe:15,niB:2000,divY:2},
+'HRUM':{pe:10,pbv:1.5,roe:18,niB:2000,divY:2},
+'MBMA':{pe:15,pbv:2,roe:15,niB:1500,divY:1},
+'CUAN':{pe:30,pbv:6,roe:20,niB:800,divY:0},
+'GOTO':{pe:0,pbv:2,roe:-20,niB:-5000,divY:0},
+'BUKA':{pe:0,pbv:3,roe:-30,niB:-2000,divY:0},
+'EMTK':{pe:15,pbv:1,roe:8,niB:1000,divY:1},
+'SCMA':{pe:20,pbv:2,roe:10,niB:1000,divY:0},
+'MNCN':{pe:10,pbv:0.8,roe:8,niB:1000,divY:1},
+'ISAT':{pe:12,pbv:1.5,roe:18,niB:2000,divY:2},
+'EXCL':{pe:10,pbv:1.2,roe:15,niB:2000,divY:3},
+'TOWR':{pe:15,pbv:2,roe:15,niB:2500,divY:1},
+'TBIG':{pe:12,pbv:1.5,roe:12,niB:2000,divY:2},
+'JSMR':{pe:20,pbv:3,roe:15,niB:1000,divY:1},
+'WIKA':{pe:10,pbv:1,roe:10,niB:1000,divY:2},
+'PTPP':{pe:12,pbv:1,roe:8,niB:800,divY:1},
+'ADHI':{pe:15,pbv:1,roe:5,niB:500,divY:1},
+'CTRA':{pe:10,pbv:1,roe:10,niB:1500,divY:2},
+'SMRA':{pe:12,pbv:1.2,roe:10,niB:800,divY:1},
+'PWON':{pe:15,pbv:0.8,roe:5,niB:500,divY:1},
+'DMAS':{pe:20,pbv:3,roe:15,niB:500,divY:1},
+'SSIA':{pe:15,pbv:1.5,roe:10,niB:500,divY:1},
+'MIKA':{pe:30,pbv:8,roe:25,niB:700,divY:0},
+'HEAL':{pe:25,pbv:5,roe:20,niB:600,divY:0.5},
+'SIDO':{pe:20,pbv:4,roe:20,niB:500,divY:2},
+'MYOR':{pe:25,pbv:6,roe:25,niB:500,divY:1},
+'ULTJ':{pe:15,pbv:2,roe:15,niB:500,divY:2},
+'ROTI':{pe:18,pbv:3,roe:18,niB:400,divY:1},
+'KLBF':{pe:25,pbv:8,roe:30,niB:2000,divY:1},
+'INDF':{pe:15,pbv:2.5,roe:16,niB:5000,divY:2},
+'MAPI':{pe:25,pbv:4,roe:15,niB:1000,divY:1},
+'ACES':{pe:30,pbv:2,roe:8,niB:500,divY:0},
+'AMRT':{pe:35,pbv:10,roe:30,niB:1000,divY:0.5},
+'AALI':{pe:15,pbv:2,roe:12,niB:1500,divY:3},
+'LSIP':{pe:10,pbv:1,roe:10,niB:1000,divY:3},
+'SIMP':{pe:12,pbv:1.2,roe:10,niB:800,divY:2},
+'DSNG':{pe:20,pbv:3,roe:15,niB:500,divY:1},
+'TAPG':{pe:15,pbv:2,roe:12,niB:1000,divY:2},
+'RAJA':{pe:15,pbv:2,roe:12,niB:1000,divY:1},
+'BIRD':{pe:12,pbv:1.5,roe:12,niB:600,divY:2},
+'ASSA':{pe:10,pbv:1.2,roe:12,niB:500,divY:2},
+'SMDR':{pe:8,pbv:0.9,roe:11,niB:800,divY:3},
+'TMAS':{pe:9,pbv:1,roe:11,niB:600,divY:3},
+'ERAA':{pe:10,pbv:1.3,roe:13,niB:700,divY:3},
+'MPMX':{pe:9,pbv:1.1,roe:12,niB:600,divY:3},
+'GJTL':{pe:8,pbv:0.9,roe:11,niB:500,divY:3},
+'SMSM':{pe:9,pbv:1.2,roe:13,niB:500,divY:3},
+'AUTO':{pe:10,pbv:1.4,roe:14,niB:400,divY:3},
+'DRMA':{pe:11,pbv:1.6,roe:15,niB:400,divY:2},
+'INDS':{pe:9,pbv:1,roe:11,niB:300,divY:3},
+'KBLI':{pe:10,pbv:1.2,roe:12,niB:300,divY:3},
+'CSAP':{pe:11,pbv:1.3,roe:12,niB:250,divY:3},
+'KAEF':{pe:12,pbv:1.1,roe:10,niB:250,divY:2},
+'MARK':{pe:12,pbv:1.4,roe:12,niB:250,divY:2},
+'NRCA':{pe:9,pbv:1,roe:11,niB:300,divY:3},
+'TOTO':{pe:10,pbv:1.2,roe:12,niB:250,divY:3},
+'WEGE':{pe:11,pbv:1.1,roe:10,niB:200,divY:2},
+'BKSL':{pe:12,pbv:0.9,roe:8,niB:200,divY:1},
+'PANR':{pe:10,pbv:1,roe:10,niB:200,divY:2},
+'IMAS':{pe:9,pbv:0.9,roe:10,niB:250,divY:3},
+'BLUE':{pe:10,pbv:1,roe:10,niB:200,divY:2},
+'IPCC':{pe:11,pbv:1.2,roe:11,niB:200,divY:2},
+'PORT':{pe:10,pbv:1.1,roe:11,niB:180,divY:2},
+'HAIS':{pe:9,pbv:1,roe:11,niB:180,divY:3},
+'TCPI':{pe:10,pbv:1.2,roe:12,niB:180,divY:2},
+'DEWA':{pe:8,pbv:0.9,roe:11,niB:200,divY:3},
+'IPCM':{pe:10,pbv:1.1,roe:11,niB:150,divY:2},
+'JAYA':{pe:9,pbv:1,roe:10,niB:150,divY:2},
+'KARW':{pe:10,pbv:1,roe:10,niB:150,divY:2},
+'SAFE':{pe:11,pbv:1.1,roe:10,niB:120,divY:2},
+'LAND':{pe:12,pbv:1,roe:9,niB:120,divY:1},
+'MIDI':{pe:10,pbv:1.2,roe:12,niB:150,divY:3}
 };
 function num(v){var x=parseFloat(v);return isFinite(x)?x:0;}
 function f1(x){if(x==null||!isFinite(x))return '-';return x.toFixed(1);}
@@ -31,8 +125,9 @@ st.textContent=''
 +'.kp-ekg{width:110px;height:34px;}'
 +'.kp-ekg path{fill:none;stroke:#0f766e;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:kpDraw 2.6s linear infinite;}'
 +'@keyframes kpDraw{0%{stroke-dashoffset:260;}55%{stroke-dashoffset:0;}100%{stroke-dashoffset:-260;}}'
-+'.kp-in{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border-radius:10px;border:1.5px solid #d8d2c0;background:#fffdf8;color:#16233a;font-family:IBM Plex Mono,monospace;font-size:16px;font-weight:500;transition:border .15s,box-shadow .15s;}'
-+'.kp-in:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.15);}'
++'.kp-paper input.kp-in,.kp-paper select.kp-in{background:#fffdf8 !important;color:#16233a !important;border:1.5px solid #d8d2c0 !important;border-radius:10px !important;box-shadow:none !important;-webkit-appearance:none;appearance:none;opacity:1 !important;pointer-events:auto !important;position:relative;z-index:3;}'
++'.kp-in{width:100%;box-sizing:border-box;margin-top:4px;padding:10px 11px;font-family:IBM Plex Mono,monospace;font-size:16px;font-weight:600;transition:border .15s,box-shadow .15s;caret-color:#0f766e;}'
++'.kp-in:focus{outline:none;border-color:#0f766e !important;box-shadow:0 0 0 3px rgba(15,118,110,.18) !important;}'
 +'.kp-lab{font-size:.68rem;font-weight:600;color:#5b6472;display:flex;justify-content:space-between;gap:6px;}'
 +'.kp-unit{color:#9aa9a2;font-weight:500;}'
 +'.kp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}'
@@ -92,6 +187,7 @@ var src='manual';
 var undoSnap=null;var undoTimer=0;
 var mountTries=0;
 var hsel={};
+var IDS=['kpPrice','kpEps','kpBvps','kpRev','kpNi','kpEq','kpDebt','kpCa','kpCl','kpShares','kpDiv','kpLoans','kpDep','kpNpl','kpCar','kpNim'];
 function raw(){
 var g=function(id){var e=document.getElementById(id);return e?num(e.value):0;};
 return{price:g('kpPrice'),eps:g('kpEps'),bvps:g('kpBvps'),rev:g('kpRev'),ni:g('kpNi'),eq:g('kpEq'),debt:g('kpDebt'),ca:g('kpCa'),cl:g('kpCl'),shares:g('kpShares'),div:g('kpDiv'),loans:g('kpLoans'),dep:g('kpDep'),npl:g('kpNpl'),car:g('kpCar'),nim:g('kpNim')};
@@ -102,13 +198,13 @@ return{g:g('kpG'),r:g('kpR'),pe:g('kpPe')};
 }
 function compute(){
 var r=raw();var a=assum();
-var eps=r.eps>0?r.eps:(r.shares>0?r.ni*1000/r.shares:0);
-var bvps=r.bvps>0?r.bvps:(r.shares>0?r.eq*1000/r.shares:0);
-var per=eps>0?r.price/eps:null;
-var pbv=bvps>0?r.price/bvps:null;
-var roe=r.eq>0?r.ni/r.eq*100:null;
+var eps=r.eps>0?r.eps:(r.shares>0&&r.ni>0?r.ni*1000/r.shares:0);
+var bvps=r.bvps>0?r.bvps:(r.shares>0&&r.eq>0?r.eq*1000/r.shares:0);
+var per=eps>0&&r.price>0?r.price/eps:null;
+var pbv=bvps>0&&r.price>0?r.price/bvps:null;
+var roe=r.eq>0&&r.ni!==0?r.ni/r.eq*100:null;
 var der=r.eq>0?r.debt/r.eq*100:null;
-var npm=r.rev>0?r.ni/r.rev*100:null;
+var npm=r.rev>0&&r.ni!==0?r.ni/r.rev*100:null;
 var cr=r.cl>0?r.ca/r.cl:null;
 var ldr=r.dep>0?r.loans/r.dep*100:null;
 var v=[];
@@ -128,11 +224,16 @@ v.push({k:'cr',lab:'Current Ratio',val:cr,unit:'x',good:cr!=null&&cr>=1.5,warn:c
 v.push({k:'per',lab:'PER',val:per,unit:'x',good:per!=null&&per>0&&per<=15,warn:per!=null&&per>15&&per<=25,dir:'low',max:40});
 v.push({k:'pbv',lab:'PBV',val:pbv,unit:'x',good:pbv!=null&&pbv>0&&pbv<=3,warn:pbv!=null&&pbv>3&&pbv<=5,dir:'low',max:8});
 }
-var score=0;
-for(var i=0;i<v.length;i++){score+=v[i].good?1:(v[i].warn?0.5:0);}
-score=v.length?score/v.length:0;
-var grade=score>=0.8?'A':score>=0.6?'B':score>=0.4?'C':'D';
+var avail=0;var scoreSum=0;
+for(var i=0;i<v.length;i++){
+if(v[i].val!=null){avail++;scoreSum+=v[i].good?1:(v[i].warn?0.5:0);}
+}
+var score=avail>0?scoreSum/avail:null;
+var grade=score==null?'–':score>=0.8?'A':score>=0.6?'B':score>=0.4?'C':'D';
 var warns=[];
+var missing=0;
+for(var m0=0;m0<v.length;m0++){if(v[m0].val==null)missing++;}
+if(missing>0)warns.push({t:'y',m:missing+' metrik belum ada datanya — tidak ikut dinilai. Isi dari KeyStat agar grade lengkap.'});
 if(r.eps<=0&&r.ni<=0)warns.push({t:'r',m:'EPS / laba kosong atau nol — PER & valuasi tidak bisa dihitung. Isi dari KeyStat.'});
 if(roe!=null&&roe>100)warns.push({t:'y',m:'ROE > 100% — cek satuan ekuitas (Miliar Rp) atau laba.'});
 if(roe!=null&&roe<0)warns.push({t:'y',m:'ROE negatif — perusahaan rugi; PER tidak bermakna.'});
@@ -140,7 +241,6 @@ if(sector==='bank'&&der!=null&&der<100)warns.push({t:'y',m:'DER bank < 100% tida
 if(sector==='nonbank'&&der!=null&&der>300)warns.push({t:'y',m:'DER > 300% — leverage sangat tinggi, cek utang.'});
 if(r.ni>r.rev&&r.rev>0)warns.push({t:'r',m:'Laba > Revenue — mustahil; cek angka KeyStat.'});
 if(cr!=null&&cr<1&&sector==='nonbank')warns.push({t:'y',m:'Current Ratio < 1 — liabilitas lancar melebihi aset lancar.'});
-if(r.shares<=0)warns.push({t:'y',m:'Lembar saham kosong — EPS/BVPS fallback tidak bisa dihitung.'});
 if(!warns.length)warns.push({t:'g',m:'Tidak ada anomaly terdeteksi. Angka konsisten secara internal.'});
 var methods=[];
 var g=a.g/100;var rr=a.r/100;
@@ -153,7 +253,7 @@ if(sector==='bank'&&roe!=null&&bvps>0&&rr>g){var jpb=(roe/100-g)/(rr-g);methods.
 var tw=0;for(var m=0;m<methods.length;m++)tw+=methods[m].w;
 var comp=null;
 if(tw>0){var s=0;for(var m2=0;m2<methods.length;m2++)s+=methods[m2].val*methods[m2].w;comp=s/tw;}
-var mos=comp!=null&&comp>0?(comp-r.price)/comp*100:null;
+var mos=comp!=null&&comp>0&&r.price>0?(comp-r.price)/comp*100:null;
 var sens=[];
 var gs=[a.g-3,a.g,a.g+3];
 for(var sI=0;sI<3;sI++){
@@ -169,6 +269,7 @@ sens.push({g:gs[sI],val:c2});
 return{r:r,a:a,eps:eps,bvps:bvps,v:v,score:score,grade:grade,warns:warns,methods:methods,comp:comp,mos:mos,sens:sens};
 }
 function statusColor(v){
+if(v.val==null)return '#9aa9a2';
 if(v.good)return '#16a34a';
 if(v.warn)return '#d97706';
 return '#e11d48';
@@ -202,15 +303,15 @@ function render(){
 var c=compute();
 var mon=document.getElementById('kpMonitor');
 if(mon){
-var gcol=c.grade==='A'?'#4ade80':c.grade==='B'?'#2dd4bf':c.grade==='C'?'#fbbf24':'#fb7185';
+var gcol=c.grade==='A'?'#4ade80':c.grade==='B'?'#2dd4bf':c.grade==='C'?'#fbbf24':c.grade==='D'?'#fb7185':'#9aa9a2';
 var circ=2*Math.PI*30;
-var off=circ*(1-c.score);
+var off=circ*(1-(c.score!=null?c.score:0));
 var vcol=c.mos!=null&&c.mos>=20?'#4ade80':c.mos!=null&&c.mos>=0?'#fbbf24':'#fb7185';
 mon.innerHTML='<svg class="kp-ring" width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" stroke="rgba(251,249,244,.15)"/><circle cx="37" cy="37" r="30" stroke="'+gcol+'" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" style="transition:stroke-dashoffset .6s;"/></svg>'
 +'<div style="flex:1;"><div style="display:flex;align-items:baseline;gap:10px;"><span class="kp-grade" style="color:'+gcol+'">'+c.grade+'</span><span class="kp-mnum" id="kpScoreNum">0</span><span style="font-size:.66rem;opacity:.7;">/100</span></div>'
-+'<div style="font-size:.7rem;opacity:.85;margin-top:2px;">'+(c.grade==='A'?'Fundamental sangat sehat.':c.grade==='B'?'Sehat dengan catatan.':c.grade==='C'?'Perlu perhatian.':'Berisiko — hindari.')+'</div></div>'
++'<div style="font-size:.7rem;opacity:.85;margin-top:2px;">'+(c.grade==='–'?'Isi data KeyStat dulu untuk menilai.':c.grade==='A'?'Fundamental sangat sehat.':c.grade==='B'?'Sehat dengan catatan.':c.grade==='C'?'Perlu perhatian.':'Berisiko — hindari.')+'</div></div>'
 +'<div style="text-align:right;"><div style="font-size:.62rem;opacity:.7;letter-spacing:.06em;">MARGIN OF SAFETY</div><div class="kp-mnum" style="color:'+vcol+'"><span id="kpMosNum">0</span>%</div><div style="font-size:.66rem;opacity:.8;">fair '+fmt(c.comp)+'</div></div>';
-tween(document.getElementById('kpScoreNum'),Math.round(c.score*100),false);
+tween(document.getElementById('kpScoreNum'),c.score!=null?Math.round(c.score*100):0,false);
 tween(document.getElementById('kpMosNum'),c.mos!=null?c.mos:0,true);
 }
 var vg=document.getElementById('kpVitals');
@@ -222,7 +323,7 @@ h+='<div class="kp-tile kp-reveal" style="animation-delay:'+(i*0.05)+'s">';
 h+='<div class="l"><span class="kp-dot'+(v.warn?' kp-pulse':'')+'" style="background:'+col+'"></span>'+v.lab+'</div>';
 h+='<div class="v">'+f1(v.val)+'<span style="font-size:.7rem;color:#8a8f9c;"> '+v.unit+'</span></div>';
 h+='<div class="kp-bar"><i style="width:'+barWidth(v)+'%;background:'+col+'"></i></div>';
-h+='<div style="font-size:.64rem;color:#8a8f9c;margin-top:4px;">'+(v.good?'Sehat':v.warn?'Waspada':'Perhatian')+'</div>';
+h+='<div style="font-size:.64rem;color:#8a8f9c;margin-top:4px;">'+(v.val==null?'Belum ada data':v.good?'Sehat':v.warn?'Waspada':'Perhatian')+'</div>';
 h+='</div>';
 }
 vg.innerHTML=h;
@@ -230,7 +331,7 @@ vg.innerHTML=h;
 var wn=document.getElementById('kpWarns');
 if(wn){
 var wh='';
-for(var w=0;w<c.warns.length;w++){wh+='<div class="kp-warn '+c.warns[w].t+'">'+(c.warns[w].t==='r'?'🔴':c.warns[w].t==='y'?'🟡':'🟢')+'<span>'+c.warns[w].m+'</span></div>';}
+for(var w=0;w<c.warns.length;w++){wh+='<div class="kp-warn '+c.warns[w].t+'">'+(c.warns[w].t==='r'?'🔴':c.warns[w].t==='y'?'🟡':'')+'<span>'+c.warns[w].m+'</span></div>';}
 wn.innerHTML=wh;
 }
 var me=document.getElementById('kpMethods');
@@ -272,7 +373,11 @@ var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px;display
 for(var b2=0;b2<c.methods.length;b2++){
 var y=b2*rowH+14;
 var wv=c.methods[b2].val/maxV*(W-90);
-svg+='<text x="0" y="'+(y+4)+'" font-size="8" fill="#5b6472" font-family="Outfit">'+c.methods[b2].lab.replace(/^[^A-Za-z0-9]+/,'').slice(0,14)+'</text>';
+var lab=c.methods[b2].lab;
+var clean='';
+for(var L=0;L<lab.length;L++){var ch2=lab.charAt(L);if((ch2>='A'&&ch2<='Z')||(ch2>='a'&&ch2<='z')||(ch2>='0'&&ch2<='9')||ch2===' ')clean+=ch2;}
+clean=clean.slice(0,14);
+svg+='<text x="0" y="'+(y+4)+'" font-size="8" fill="#5b6472" font-family="Outfit">'+clean+'</text>';
 svg+='<rect x="90" y="'+(y-6)+'" width="'+wv.toFixed(1)+'" height="12" rx="6" fill="url(#kpGrad)"/>';
 svg+='<text x="'+(92+wv).toFixed(1)+'" y="'+(y+4)+'" font-size="8" fill="#16233a" font-family="IBM Plex Mono">'+fmt(c.methods[b2].val)+'</text>';
 }
@@ -286,7 +391,7 @@ ch.innerHTML=svg;
 var srcB=document.getElementById('kpSrc');
 if(srcB){
 srcB.className='kp-src '+src;
-srcB.innerText=src==='auto'?'📡 Auto':src==='cache'?'📚 Cache':' Manual';
+srcB.innerText=src==='auto'?'📡 Auto':src==='cache'?'📚 Cache':'✏️ Manual';
 }
 var ag=document.getElementById('kpGVal');if(ag)ag.innerText=f1(c.a.g)+'%';
 var ar=document.getElementById('kpRVal');if(ar)ar.innerText=f1(c.a.r)+'%';
@@ -315,12 +420,28 @@ if(t1)t1.className=t==='vitals'?'on':'';
 if(t2)t2.className=t==='valuasi'?'on':'';
 render();
 }
+function clearRaw(){
+for(var i=0;i<IDS.length;i++){var e=document.getElementById(IDS[i]);if(e)e.value='';}
+}
+function synth(code,price){
+var r=RATIO[code];
+if(!r||!price||price<=0)return null;
+var eps=r.pe>0?price/r.pe:0;
+var bvps=r.pbv>0?price/r.pbv:0;
+var ni=r.niB;
+var eq=r.roe!==0?ni/(r.roe/100):0;
+var shares=eps>0?ni*1000/eps:0;
+return{eps:eps,bvps:bvps,ni:ni,eq:eq,shares:shares,div:price*r.divY/100,rev:null,debt:null,ca:null,cl:null};
+}
 async function autoFill(){
 var codeEl=document.getElementById('kpCode');
 var code=(codeEl?codeEl.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+if(codeEl)codeEl.value=code;
 if(!code){toast('Isi kode saham dulu.');return;}
 var btn=document.getElementById('kpAuto');
 if(btn){btn.disabled=true;btn.innerText='Mengambil...';}
+var price=(typeof cachePrice==='function'&&cachePrice(code))||null;
+if(!price&&window.SW){try{var cd=await SW.candle(code,'1y');var A=SW.arrays(cd);price=A.c[A.c.length-1];}catch(e2){}}
 var F=null;var source='auto';
 try{
 if(typeof GAS_PROXY!=='undefined'&&GAS_PROXY){
@@ -341,13 +462,21 @@ F={eps:n(ks.trailingEps),bvps:n(ks.bookValue),rev:inc?n(inc.totalRevenue):null,n
 }
 }catch(e){F=null;}
 if(!F&&CACHE[code]){F=CACHE[code];source='cache';}
-if(!F){toast('Data '+code+' tidak tersedia. Isi manual dari KeyStat.');if(btn){btn.disabled=false;btn.innerText='🔄 Isi Otomatis';}return;}
+if(!F){var sy=synth(code,price);if(sy){F=sy;source='cache';}}
+if(!F){
+clearRaw();
+if(price){var pe=document.getElementById('kpPrice');if(pe)pe.value=Math.round(price);}
+src='manual';
+if(btn){btn.disabled=false;btn.innerText='🔄 Isi Otomatis';}
+toast('📭 '+code+': data otomatis tidak tersedia. Kolom dikosongkan — isi manual dari KeyStat (harga sudah terisi).');
+render();
+return;
+}
 function set(id,val,scale){
 var e=document.getElementById(id);
 if(e&&val!=null&&isFinite(val))e.value=Math.round(val/(scale||1)*100)/100;
+else if(e)e.value='';
 }
-var price=(typeof cachePrice==='function'&&cachePrice(code))||null;
-if(!price&&window.SW){try{var cd=await SW.candle(code,'1y');var A=SW.arrays(cd);price=A.c[A.c.length-1];}catch(e2){}}
 set('kpPrice',price,1);
 set('kpEps',F.eps,1);
 set('kpBvps',F.bvps,1);
@@ -361,7 +490,7 @@ set('kpShares',F.shares,1e6);
 set('kpDiv',F.div,1);
 src=source;
 if(btn){btn.disabled=false;btn.innerText='🔄 Isi Otomatis';}
-toast(source==='cache'?'📚 '+code+' dari cache (perkiraan) — verifikasi manual.':'📡 '+code+' terisi dari Yahoo — koreksi bila perlu.');
+toast(source==='cache'?'📚 '+code+' dari cache/sintesis (perkiraan) — verifikasi manual.':'📡 '+code+' terisi dari Yahoo — koreksi bila perlu.');
 render();
 }
 function hist(){var a=lsJSON('klinikpro_hist',[]);return Array.isArray(a)?a:[];}
@@ -379,7 +508,7 @@ if(!h.length)out+='<div class="kp-hrow" style="color:#8a8f9c;">Belum ada snapsho
 for(var i=0;i<h.length;i++){
 var s=h[i];
 out+='<div class="kp-hrow">';
-out+='<input type="checkbox" '+(hsel[i]?'checked':'')+' onchange="KLINIKPRO.hsel('+i+',this.checked)" style="width:16px;height:16px;margin-top:0;">';
+out+='<input type="checkbox" class="kp-in" '+(hsel[i]?'checked':'')+' onchange="KLINIKPRO.hsel('+i+',this.checked)" style="width:18px;height:18px;margin-top:0;padding:0;">';
 out+='<span style="flex:1;"><strong>'+s.code+'</strong> <span style="color:#0f766e;font-weight:800;">'+s.grade+'</span> <span style="color:#8a8f9c;">'+new Date(s.t).toLocaleDateString('id-ID')+'</span> <span style="color:#8a8f9c;">MOS '+(s.mos!=null?f1(s.mos)+'%':'-')+'</span></span>';
 out+='<button class="kp-btn kp-ghost" style="padding:4px 8px;" onclick="KLINIKPRO.hload('+i+')">📂</button>';
 out+='<button class="kp-btn kp-ghost" style="padding:4px 8px;" onclick="KLINIKPRO.hdel('+i+')">🗑</button>';
@@ -446,7 +575,7 @@ if(document.getElementById('klinikproCard'))return;
 var tabEl=findTab();
 if(!tabEl){
 mountTries++;
-if(mountTries<6){setTimeout(mount,900);return;}
+if(mountTries<10){setTimeout(mount,800);return;}
 failLoud('kontainer tab Klinik tidak ditemukan.');
 return;
 }
@@ -460,9 +589,9 @@ h+='<div><div class="kp-h">🩺 Klinik Pro</div><div class="kp-sub">Rekam medis 
 h+='<svg class="kp-ekg" viewBox="0 0 110 34"><path d="M0 17 L18 17 L24 17 L28 6 L33 28 L38 12 L42 17 L60 17 L66 17 L70 8 L75 26 L80 14 L84 17 L110 17"/></svg>';
 h+='</div>';
 h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">';
-h+='<input id="kpCode" class="kp-in" style="width:100px;margin-top:0;" placeholder="KODE">';
+h+='<input id="kpCode" class="kp-in" style="width:100px;margin-top:0;" placeholder="KODE" maxlength="6">';
 h+='<button class="kp-btn kp-teal" id="kpAuto" onclick="KLINIKPRO.auto()">🔄 Isi Otomatis</button>';
-h+='<span class="kp-seg"><button id="kpSegNB" class="on" onclick="KLINIKPRO.sector(\'nonbank\')">Non-Bank</button><button id="kpSegBK" onclick="KLINIKPRO.sector(\'bank\')">Bank</button></span>';
+h+='<span class="kp-seg"><button id="kpSegNB" class="on">Non-Bank</button><button id="kpSegBK">Bank</button></span>';
 h+='<span id="kpSrc" class="kp-src manual">✏️ Manual</span>';
 h+='</div>';
 h+='<div class="kp-monitor" id="kpMonitor"></div>';
@@ -471,36 +600,36 @@ h+='<button class="kp-btn kp-ink" onclick="KLINIKPRO.save()">💾 Simpan Snapsho
 h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.ai()">🧠 Opini Dokter</button>';
 h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.copy()">📋 Salin</button>';
 h+='</div>';
-h+='<div class="kp-tabs"><button id="kpTabV" class="on" onclick="KLINIKPRO.tab(\'vitals\')">🫀 Vitals</button><button id="kpTabU" onclick="KLINIKPRO.tab(\'valuasi\')">💎 Valuasi</button></div>';
+h+='<div class="kp-tabs"><button id="kpTabV" class="on">🫀 Vitals</button><button id="kpTabU">💎 Valuasi</button></div>';
 h+='<div id="kpPaneVitals"><div class="kp-grid" id="kpVitals"></div><div id="kpWarns"></div></div>';
 h+='<div id="kpPaneValuasi" style="display:none;">';
 h+='<div class="kp-sub" style="margin-bottom:6px;">Asumsi — geser untuk sensitivitas</div>';
 h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">';
-h+='<div><div class="kp-lab"><span>Growth g</span><span id="kpGVal">8%</span></div><input id="kpG" type="range" min="0" max="25" step="0.5" value="8" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
-h+='<div><div class="kp-lab"><span>Discount r</span><span id="kpRVal">10%</span></div><input id="kpR" type="range" min="6" max="18" step="0.5" value="10" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
-h+='<div><div class="kp-lab"><span>PER historis</span><span id="kpPeVal">15x</span></div><input id="kpPe" type="range" min="5" max="40" step="0.5" value="15" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
+h+='<div><div class="kp-lab"><span>Growth g</span><span id="kpGVal">8%</span></div><input id="kpG" type="range" min="0" max="25" step="0.5" value="8" class="kp-slider"></div>';
+h+='<div><div class="kp-lab"><span>Discount r</span><span id="kpRVal">10%</span></div><input id="kpR" type="range" min="6" max="18" step="0.5" value="10" class="kp-slider"></div>';
+h+='<div><div class="kp-lab"><span>PER historis</span><span id="kpPeVal">15x</span></div><input id="kpPe" type="range" min="5" max="40" step="0.5" value="15" class="kp-slider"></div>';
 h+='</div>';
 h+='<div id="kpMethods" style="margin-top:12px;"></div>';
 h+='<div class="kp-sub" style="margin:12px 0 6px;">Sensitivitas growth</div><div id="kpSens"></div>';
 h+='<div class="kp-sub" style="margin:12px 0 6px;">Peta harga wajar vs harga sekarang</div><div id="kpChart"></div>';
 h+='</div>';
-h+='<div class="kp-sub" style="margin:16px 0 6px;">✏️ Edit chart — manual selalu menang</div>';
+h+='<div class="kp-sub" style="margin:16px 0 6px;">✏️ Edit chart — ketuk kolom lalu ketik; manual selalu menang</div>';
 h+='<div class="kp-grid" id="kpShared">';
 var sf=[['kpPrice','Harga','Rp'],['kpEps','EPS TTM','Rp'],['kpBvps','BVPS','Rp'],['kpNi','Laba Bersih','Miliar'],['kpEq','Ekuitas','Miliar'],['kpShares','Lembar Saham','Juta'],['kpDiv','Dividen/thn','Rp']];
 for(var f=0;f<sf.length;f++){
-h+='<div><div class="kp-lab"><span>'+sf[f][1]+'</span><span class="kp-unit">'+sf[f][2]+'</span></div><input id="'+sf[f][0]+'" type="number" step="any" class="kp-in" oninput="KLINIKPRO.manual()"></div>';
+h+='<div><div class="kp-lab"><span>'+sf[f][1]+'</span><span class="kp-unit">'+sf[f][2]+'</span></div><input id="'+sf[f][0]+'" type="text" inputmode="decimal" class="kp-in" placeholder="0"></div>';
 }
 h+='</div>';
 h+='<div class="kp-grid" id="kpNonBank" style="margin-top:10px;">';
 var nf=[['kpRev','Revenue','Miliar'],['kpDebt','Utang Berbunga','Miliar'],['kpCa','Aset Lancar','Miliar'],['kpCl','Liabilitas Lancar','Miliar']];
 for(var g=0;g<nf.length;g++){
-h+='<div><div class="kp-lab"><span>'+nf[g][1]+'</span><span class="kp-unit">'+nf[g][2]+'</span></div><input id="'+nf[g][0]+'" type="number" step="any" class="kp-in" oninput="KLINIKPRO.manual()"></div>';
+h+='<div><div class="kp-lab"><span>'+nf[g][1]+'</span><span class="kp-unit">'+nf[g][2]+'</span></div><input id="'+nf[g][0]+'" type="text" inputmode="decimal" class="kp-in" placeholder="0"></div>';
 }
 h+='</div>';
 h+='<div class="kp-grid" id="kpBank" style="display:none;margin-top:10px;">';
 var bf=[['kpLoans','Kredit','Miliar'],['kpDep','Dana Pihak Ketiga','Miliar'],['kpNpl','NPL','%'],['kpCar','CAR','%'],['kpNim','NIM','%']];
 for(var b=0;b<bf.length;b++){
-h+='<div><div class="kp-lab"><span>'+bf[b][1]+'</span><span class="kp-unit">'+bf[b][2]+'</span></div><input id="'+bf[b][0]+'" type="number" step="any" class="kp-in" oninput="KLINIKPRO.manual()"></div>';
+h+='<div><div class="kp-lab"><span>'+bf[b][1]+'</span><span class="kp-unit">'+bf[b][2]+'</span></div><input id="'+bf[b][0]+'" type="text" inputmode="decimal" class="kp-in" placeholder="0"></div>';
 }
 h+='</div>';
 h+='<div class="kp-sub" style="margin:16px 0 6px;">🗂 Riwayat snapshot</div>';
@@ -515,11 +644,33 @@ if(!document.getElementById('klinikproCard')||!document.getElementById('klinikpr
 failLoud('kartu tersisip tetapi tidak terverifikasi di DOM.');
 return;
 }
+document.getElementById('kpSegNB').addEventListener('click',function(){setSector('nonbank');});
+document.getElementById('kpSegBK').addEventListener('click',function(){setSector('bank');});
+document.getElementById('kpTabV').addEventListener('click',function(){setTab('vitals');});
+document.getElementById('kpTabU').addEventListener('click',function(){setTab('valuasi');});
+function onEdit(e){
+var t=e.target;
+if(!t)return;
+if(t.id==='kpCode'){t.value=t.value.toUpperCase();return;}
+if(t.classList&&t.classList.contains('kp-slider')){render();return;}
+if(t.classList&&t.classList.contains('kp-in')){src='manual';render();}
+}
+card.addEventListener('input',onEdit);
+card.addEventListener('change',onEdit);
+for(var ii=0;ii<IDS.length;ii++){
+(function(id){
+var el=document.getElementById(id);
+if(!el)return;
+el.addEventListener('input',function(){src='manual';render();});
+el.addEventListener('change',function(){src='manual';render();});
+})(IDS[ii]);
+}
 seed();
 setSector(sector);
 setTab('vitals');
 renderHist();
 render();
+if(typeof toast==='function')toast('🩺 Klinik Pro siap di tab Klinik');
 }
 window.KLINIKPRO={
 auto:autoFill,
@@ -582,7 +733,7 @@ note.innerHTML='<div class="kp-note">🩺 Dokter sedang memeriksa...</div>';
 var codeEl=document.getElementById('kpCode');
 var code=(codeEl?codeEl.value:'').toUpperCase()||'-';
 var L=[];
-L.push('Saham '+code+' sektor '+sector+'. Grade '+c.grade+' skor '+Math.round(c.score*100)+'/100.');
+L.push('Saham '+code+' sektor '+sector+'. Grade '+c.grade+' skor '+(c.score!=null?Math.round(c.score*100):0)+'/100.');
 for(var i=0;i<c.v.length;i++){L.push(c.v[i].lab+' '+f1(c.v[i].val)+c.v[i].unit);}
 if(c.comp!=null)L.push('Composite fair value '+fmt(c.comp)+' vs harga '+fmt(c.r.price)+' MOS '+(c.mos!=null?f1(c.mos)+'%':'-')+'.');
 var prompt='Anda dokter fundamental saham Indonesia. Data pasien:'+NL+L.join(NL)+NL+NL+'Tulis catatan dokter: 2 kalimat diagnosis + 1 kalimat resep (tindakan konkret). Maks 70 kata, bahasa Indonesia, tanpa basa-basi.';
@@ -595,7 +746,7 @@ copy:function(){
 var c=compute();
 var codeEl=document.getElementById('kpCode');
 var code=(codeEl?codeEl.value:'').toUpperCase()||'-';
-var t='KLINIK PRO '+code+' ('+sector+')'+NL+'Grade '+c.grade+' skor '+Math.round(c.score*100)+'/100'+NL;
+var t='KLINIK PRO '+code+' ('+sector+')'+NL+'Grade '+c.grade+' skor '+(c.score!=null?Math.round(c.score*100):0)+'/100'+NL;
 for(var i=0;i<c.v.length;i++){t+=c.v[i].lab+' '+f1(c.v[i].val)+c.v[i].unit+NL;}
 if(c.comp!=null)t+='Fair value '+fmt(c.comp)+' MOS '+(c.mos!=null?f1(c.mos)+'%':'-')+NL;
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('📋 Hasil klinik disalin.');}).catch(function(){window.prompt('Salin:',t);});}
@@ -604,4 +755,4 @@ else window.prompt('Salin:',t);
 };
 setTimeout(mount,1200);
 })();
-/* END klinikpro v3 */
+/* END klinikpro v5 */
