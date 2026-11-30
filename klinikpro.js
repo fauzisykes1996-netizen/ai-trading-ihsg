@@ -1,7 +1,5 @@
-/* klinikpro v1 - Panel baru di atas klinik lama: auto-fetch 3 lapis + valuasi multi-metode + validasi inline */
+/* klinikpro v1 - Anti-gagal: cari kartu via teks, retry otomatis, tanpa alert, tanpa guard salah */
 (function(){
-if(!window.P)return;
-
 var CACHE={
 'BBCA':{pe:24,pbv:4.5,roe:20,de:800,cr:1.1,eps:250,bvps:1200,div:150,g:10},
 'BBRI':{pe:13,pbv:2.2,roe:17,de:700,cr:1.0,eps:240,bvps:1400,div:120,g:12},
@@ -31,7 +29,6 @@ var CACHE={
 'AALI':{pe:15,pbv:2,roe:12,de:60,cr:1.3,eps:200,bvps:1500,div:120,g:5},
 'JPFA':{pe:12,pbv:2,roe:18,de:80,cr:1.2,eps:150,bvps:900,div:40,g:15},
 'GOTO':{pe:null,pbv:2,roe:-20,de:50,cr:1.0,eps:-10,bvps:50,div:0,g:30},
-'BUKA':{pe:null,pbv:3,roe:-30,de:30,cr:1.0,eps:-20,bvps:60,div:0,g:40},
 'AMMN':{pe:20,pbv:3,roe:10,de:40,cr:1.5,eps:100,bvps:650,div:0,g:50},
 'MBMA':{pe:15,pbv:2,roe:15,de:60,cr:1.3,eps:50,bvps:380,div:10,g:10},
 'HRUM':{pe:10,pbv:1.5,roe:18,de:40,cr:1.5,eps:120,bvps:800,div:50,g:5},
@@ -43,87 +40,63 @@ var CACHE={
 'TOWR':{pe:15,pbv:2,roe:15,de:200,cr:1.0,eps:80,bvps:600,div:30,g:10},
 'TBIG':{pe:12,pbv:1.5,roe:12,de:250,cr:1.0,eps:100,bvps:800,div:40,g:8},
 'JSMR':{pe:20,pbv:3,roe:15,de:150,cr:1.0,eps:120,bvps:800,div:50,g:10},
-'WIKA':{pe:10,pbv:1,roe:10,de:200,cr:1.0,eps:80,bvps:800,div:30,g:5},
-'CTRA':{pe:10,pbv:1,roe:10,de:100,cr:1.5,eps:60,bvps:600,div:25,g:5},
-'SMRA':{pe:12,pbv:1.2,roe:10,de:150,cr:1.3,eps:50,bvps:500,div:20,g:8},
-'PWON':{pe:15,pbv:0.8,roe:5,de:200,cr:1.0,eps:30,bvps:380,div:15,g:5},
-'ERAA':{pe:10,pbv:1,roe:10,de:80,cr:1.2,eps:80,bvps:800,div:30,g:5},
 'MYOR':{pe:25,pbv:6,roe:25,de:30,cr:1.5,eps:80,bvps:330,div:30,g:12},
 'SIDO':{pe:20,pbv:4,roe:20,de:20,cr:2.0,eps:60,bvps:300,div:30,g:10},
-'ULTJ':{pe:15,pbv:2,roe:15,de:40,cr:1.3,eps:100,bvps:750,div:50,g:8},
-'EMTK':{pe:15,pbv:1,roe:8,de:100,cr:1.0,eps:50,bvps:750,div:10,g:5},
-'SCMA':{pe:20,pbv:2,roe:10,de:80,cr:1.2,eps:60,bvps:600,div:15,g:15},
-'MNCN':{pe:10,pbv:0.8,roe:8,de:150,cr:1.0,eps:40,bvps:500,div:10,g:5},
-'SSIA':{pe:15,pbv:1.5,roe:10,de:200,cr:1.2,eps:50,bvps:750,div:20,g:5},
-'RAJA':{pe:15,pbv:2,roe:12,de:80,cr:1.3,eps:80,bvps:600,div:30,g:10},
-'DSNG':{pe:20,pbv:3,roe:15,de:60,cr:1.5,eps:40,bvps:270,div:15,g:15},
-'TAPG':{pe:15,pbv:2,roe:12,de:70,cr:1.2,eps:60,bvps:450,div:25,g:8},
-'LSIP':{pe:10,pbv:1,roe:10,de:30,cr:1.5,eps:50,bvps:500,div:30,g:5},
-'MIKA':{pe:30,pbv:8,roe:25,de:100,cr:1.2,eps:80,bvps:300,div:10,g:20},
-'HEAL':{pe:25,pbv:5,roe:20,de:80,cr:1.3,eps:60,bvps:300,div:10,g:15}
+'ULTJ':{pe:15,pbv:2,roe:15,de:40,cr:1.3,eps:100,bvps:750,div:50,g:8}
 };
 var BANK=['BBCA','BBRI','BMRI','BBNI','BRIS','BBTN','BNGA','BNII','BACA'];
 function isBank(c){return BANK.indexOf(c.toUpperCase())>=0;}
 function fmt(n){if(n==null||!isFinite(n))return '-';return Math.round(n).toLocaleString('id-ID');}
-function f2(n){if(n==null||!isFinite(n))return '-';return n.toFixed(2);}
-
 async function fetchYahoo(code){
-if(!GAS_PROXY)return null;
+if(!GAS_PROXY)throw new Error('proxy');
 var u='https://query1.finance.yahoo.com/v10/finance/quoteSummary/'+code+'.JK?modules=summaryDetail,defaultKeyStatistics,financialData';
 var r=await fetch(GAS_PROXY+'?url='+encodeURIComponent(u));
-if(!r.ok)throw new Error('http '+r.status);
+if(!r.ok)throw new Error('http');
 var wrap=JSON.parse(await r.text());
 var j=JSON.parse(wrap.body||'null');
 var res=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0];
-if(!res)throw new Error('no data');
+if(!res)throw new Error('no');
 var sd=res.summaryDetail||{},ks=res.defaultKeyStatistics||{},fd=res.financialData||{};
 function num(o){return o&&o.raw!=null?o.raw:null;}
-var pe=num(sd.trailingPE),pbv=num(ks.priceToBook)||num(sd.priceToBook);
-var roe=num(fd.returnOnEquity)!=null?num(fd.returnOnEquity)*100:null;
-var de=num(ks.debtToEquity)||num(fd.debtToEquity);
-var eps=num(ks.trailingEps),bvps=num(ks.bookValue);
-var div=num(sd.dividendRate);
-var g=num(fd.revenueGrowth)!=null?num(fd.revenueGrowth)*100:10;
-var price=num(sd.regularMarketPrice)||num(sd.previousClose);
-return{pe:pe,pbv:pbv,roe:roe,de:de,cr:null,eps:eps,bvps:bvps,div:div,g:g,price:price,src:'live'};
+return{pe:num(sd.trailingPE),pbv:num(ks.priceToBook)||num(sd.priceToBook),roe:num(fd.returnOnEquity)!=null?num(fd.returnOnEquity)*100:null,de:num(ks.debtToEquity)||num(fd.debtToEquity),cr:null,eps:num(ks.trailingEps),bvps:num(ks.bookValue),div:num(sd.dividendRate),g:num(fd.revenueGrowth)!=null?num(fd.revenueGrowth)*100:null,price:num(sd.regularMarketPrice)||num(sd.previousClose),src:'live'};
 }
-
 async function fetchQuote(code){
-if(!GAS_PROXY)return null;
+if(!GAS_PROXY)throw new Error('proxy');
 var u='https://query1.finance.yahoo.com/v6/finance/quote?symbols='+code+'.JK';
 var r=await fetch(GAS_PROXY+'?url='+encodeURIComponent(u));
-if(!r.ok)throw new Error('http '+r.status);
+if(!r.ok)throw new Error('http');
 var wrap=JSON.parse(await r.text());
 var j=JSON.parse(wrap.body||'null');
 var q=j&&j.quoteResponse&&j.quoteResponse.result&&j.quoteResponse.result[0];
-if(!q)throw new Error('no data');
+if(!q)throw new Error('no');
 function n(v){return v!=null&&isFinite(v)?v:null;}
 return{pe:n(q.trailingPE),pbv:n(q.priceToBook),roe:n(q.returnOnEquity)!=null?n(q.returnOnEquity)*100:null,de:n(q.debtToEquity),cr:null,eps:n(q.epsTrailing)||n(q.earningsPerShare),bvps:null,div:n(q.dividendRate),g:null,price:n(q.regularMarketPrice)||n(q.previousClose),src:'quote'};
 }
-
 async function getData(code){
 var c=code.toUpperCase();
-try{
-var d=await fetchYahoo(c);
-if(d&&(d.pe!=null||d.roe!=null))return d;
-}catch(e){}
-try{
-var d2=await fetchQuote(c);
-if(d2&&d2.pe!=null)return d2;
-}catch(e){}
+try{var d=await fetchYahoo(c);if(d&&(d.pe!=null||d.roe!=null))return d;}catch(e){}
+try{var d2=await fetchQuote(c);if(d2&&d2.pe!=null)return d2;}catch(e){}
 if(CACHE[c])return CACHE[c];
 return null;
 }
-
-function mount(){
-var tab=document.getElementById('tab-klinik');
-if(!tab||document.getElementById('kpCard'))return;
-var card=document.createElement('div');
-card.className='card';card.id='kpCard';
-card.innerHTML=
-'<div class="card-title"><span>🏥 Klinik Pro</span><span class="agent-pill master">Auto-Fetch + Manual</span></div>'+
+function findAnchor(){
+var ts=document.querySelectorAll('.card-title');
+for(var i=0;i<ts.length;i++){
+var t=(ts[i].innerText||'').toUpperCase();
+if(t.indexOf('KLINIK SAHAM')>=0){var c=ts[i].closest('.card');if(c)return c;}
+}
+return null;
+}
+var mounted=false;
+function build(){
+var anchor=findAnchor();
+if(!anchor)return false;
+var kp=document.createElement('div');
+kp.className='card';kp.id='kpCard';
+kp.innerHTML=
+'<div class="card-title"><span>🏥 Klinik Pro</span><span class="agent-pill master">Auto + Manual</span></div>'+
 '<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">'+
-'<input id="kpCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Kode saham: BBCA">'+
+'<input id="kpCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Ketik kode: BBCA">'+
 '<button class="btn-copy" style="margin-top:0;" id="kpFetchBtn">🔄 Auto</button>'+
 '<button class="btn-copy" style="margin-top:0;" id="kpAnalyzeBtn">🏥 Analisis</button>'+
 '</div>'+
@@ -147,14 +120,12 @@ card.innerHTML=
 '</div>'+
 '<div id="kpBars"></div>'+
 '</div>';
-tab.insertBefore(card,tab.firstChild);
-
-var fvCard=document.createElement('div');
-fvCard.className='card';fvCard.id='fvCard';
-fvCard.innerHTML=
+var fv=document.createElement('div');
+fv.className='card';fv.id='fvCard';
+fv.innerHTML=
 '<div class="card-title"><span>💰 Harga Wajar Pro</span><span class="agent-pill master">Multi-Metode</span></div>'+
 '<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">'+
-'<input id="fvCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Kode saham: BBCA">'+
+'<input id="fvCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Ketik kode: BBCA">'+
 '<button class="btn-copy" style="margin-top:0;" id="fvFetchBtn">🔄 Auto</button>'+
 '<button class="btn-copy" style="margin-top:0;" id="fvCalcBtn">🧮 Hitung</button>'+
 '</div>'+
@@ -164,8 +135,8 @@ fvCard.innerHTML=
 '<div><label style="font-size:0.72rem;color:var(--text-muted);">EPS TTM</label><input id="fv_eps" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
 '<div><label style="font-size:0.72rem;color:var(--text-muted);">BVPS</label><input id="fv_bvps" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
 '<div><label style="font-size:0.72rem;color:var(--text-muted);">Dividen/Saham</label><input id="fv_div" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
-'<div><label style="font-size:0.72rem;color:var(--text-muted);">Growth % (10=10%)</label><input id="fv_g" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
-'<div><label style="font-size:0.72rem;color:var(--text-muted);">PER 5th Rata-rata</label><input id="fv_pe5" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
+'<div><label style="font-size:0.72rem;color:var(--text-muted);">Growth %</label><input id="fv_g" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
+'<div><label style="font-size:0.72rem;color:var(--text-muted);">PER 5th Rata</label><input id="fv_pe5" type="number" step="any" class="fv-input" style="margin-top:4px;"></div>'+
 '</div>'+
 '<div id="fvResult" style="display:none;">'+
 '<div style="font-size:0.74rem;font-weight:800;color:#fff;margin-bottom:8px;">📐 Hasil Valuasi</div>'+
@@ -176,8 +147,17 @@ fvCard.innerHTML=
 '<div id="fvMOS" style="font-size:0.9rem;font-weight:700;color:var(--yellow);">Margin of Safety: -</div>'+
 '</div>'+
 '</div>';
-card.after(fvCard);
-
+tabInsert(kp,fv,anchor);
+bind();
+mounted=true;
+return true;
+}
+function tabInsert(kp,fv,anchor){
+var parent=anchor.parentNode;
+parent.insertBefore(kp,anchor);
+parent.insertBefore(fv,anchor);
+}
+function bind(){
 var sec='nonbank';
 document.getElementById('kpBankBtn').onclick=function(){
 sec='bank';
@@ -190,7 +170,6 @@ document.getElementById('kpNonBankBtn').style.background='var(--green)';
 document.getElementById('kpBankBtn').style.background='var(--card-bg)';
 };
 document.getElementById('kpNonBankBtn').style.background='var(--green)';
-
 document.getElementById('kpFetchBtn').onclick=async function(){
 var btn=this;var code=document.getElementById('kpCode').value.trim().toUpperCase();
 if(!code){toast('Isi kode saham dulu.');return;}
@@ -198,14 +177,14 @@ btn.disabled=true;btn.innerText='Loading...';
 document.getElementById('kpWarn').innerText='';
 try{
 var d=await getData(code);
-if(!d){document.getElementById('kpWarn').innerText='❌ '+code+' tidak ditemukan. Isi manual.';return;}
+if(!d){document.getElementById('kpWarn').innerText='❌ '+code+' tidak ada di sumber. Isi manual di kolom bawah.';return;}
 document.getElementById('kp_roe').value=d.roe!=null?d.roe:'';
 document.getElementById('kp_pbv').value=d.pbv!=null?d.pbv:'';
 document.getElementById('kp_per').value=d.pe!=null?d.pe:'';
 document.getElementById('kp_der').value=d.de!=null?d.de:'';
 document.getElementById('kp_cr').value=d.cr!=null?d.cr:'';
 var srcLabel=d.src==='live'?'📡 Live Yahoo':d.src==='quote'?'🔄 Yahoo Quote':'📚 Cache';
-document.getElementById('kpSrc').innerText='Sumber: '+srcLabel+' • Koreksi manual jika perlu';
+document.getElementById('kpSrc').innerText='Sumber: '+srcLabel+' • kolom tetap bisa diketik manual';
 if(isBank(code)){sec='bank';document.getElementById('kpBankBtn').style.background='var(--green)';document.getElementById('kpNonBankBtn').style.background='var(--card-bg)';}
 else{sec='nonbank';document.getElementById('kpNonBankBtn').style.background='var(--green)';document.getElementById('kpBankBtn').style.background='var(--card-bg)';}
 toast('✅ '+code+' terisi ('+srcLabel+')');
@@ -215,7 +194,6 @@ document.getElementById('kpWarn').innerText='❌ Gagal: '+e.message;
 btn.disabled=false;btn.innerText='🔄 Auto';
 }
 };
-
 document.getElementById('kpAnalyzeBtn').onclick=function(){
 var roe=parseFloat(document.getElementById('kp_roe').value)||0;
 var pbv=parseFloat(document.getElementById('kp_pbv').value)||99;
@@ -223,10 +201,10 @@ var per=parseFloat(document.getElementById('kp_per').value)||99;
 var der=parseFloat(document.getElementById('kp_der').value)||999;
 var cr=parseFloat(document.getElementById('kp_cr').value)||0;
 var warn=[];
-if(sec==='bank'&&der<100&&der>0)warn.push('⚠️ DER Bank biasanya >500%, cek input');
-if(sec==='nonbank'&&der>500)warn.push('⚠️ DER >500% sangat tinggi');
+if(sec==='bank'&&der<100&&der>0)warn.push('⚠️ DER Bank biasanya >500%');
+if(sec==='nonbank'&&der>500)warn.push('⚠️ DER >500% tinggi');
 if(roe>100)warn.push('⚠️ ROE >100% cek satuan');
-if(roe<0)warn.push('⚠️ ROE negatif = perusahaan rugi');
+if(roe<0)warn.push('⚠️ ROE negatif = rugi');
 document.getElementById('kpWarn').innerText=warn.join(' | ');
 function g(v,good,ok){
 if(v===0)return{p:0,c:'gray',t:'Kurang'};
@@ -264,7 +242,6 @@ html+='<div style="padding:8px;border:1px solid var(--card-border);border-radius
 document.getElementById('kpBars').innerHTML=html;
 document.getElementById('kpResult').style.display='block';
 };
-
 document.getElementById('fvFetchBtn').onclick=async function(){
 var btn=this;var code=document.getElementById('fvCode').value.trim().toUpperCase();
 if(!code){toast('Isi kode saham dulu.');return;}
@@ -278,12 +255,11 @@ if(d.bvps!=null)document.getElementById('fv_bvps').value=d.bvps;
 if(d.div!=null)document.getElementById('fv_div').value=d.div;
 if(d.g!=null)document.getElementById('fv_g').value=d.g;
 var srcLabel=d.src==='live'?'📡 Live Yahoo':d.src==='quote'?'🔄 Yahoo Quote':'📚 Cache';
-document.getElementById('fvSrc').innerText='Sumber: '+srcLabel+' • Koreksi manual jika perlu';
+document.getElementById('fvSrc').innerText='Sumber: '+srcLabel+' • kolom tetap bisa diketik manual';
 toast('✅ '+code+' valuasi terisi');
 }catch(e){toast('❌ Gagal: '+e.message);}
 finally{btn.disabled=false;btn.innerText='🔄 Auto';}
 };
-
 document.getElementById('fvCalcBtn').onclick=function(){
 var price=parseFloat(document.getElementById('fv_price').value)||0;
 var eps=parseFloat(document.getElementById('fv_eps').value)||0;
@@ -331,8 +307,9 @@ mosEl.style.color=mos>30?'var(--green)':mos>10?'var(--yellow)':'var(--red)';
 document.getElementById('fvResult').style.display='block';
 };
 }
-
-setTimeout(mount,1500);
-setTimeout(mount,4000);
+var iv=setInterval(function(){
+if(mounted){clearInterval(iv);return;}
+if(build()){clearInterval(iv);toast('✅ Klinik Pro aktif');}
+},1200);
 })();
 /* END klinikpro v1 */
