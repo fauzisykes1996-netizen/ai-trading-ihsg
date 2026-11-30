@@ -1,0 +1,505 @@
+/* klinikpro v1 - Klinik Pro: rekam medis kertas, vitals auto-hitung dari raw data, valuasi multi-metode, manual override, riwayat, undo */
+(function(){
+if(!window.P)return;
+var NL=String.fromCharCode(10);
+var CACHE={
+'BBCA':{eps:480,bvps:1850,rev:105000,ni:57000,eq:270000,debt:90000,ca:0,cl:0,shares:123000,div:270},
+'BBRI':{eps:480,bvps:2200,rev:200000,ni:60000,eq:320000,debt:120000,ca:0,cl:0,shares:151000,div:310},
+'BMRI':{eps:560,bvps:2800,rev:140000,ni:52000,eq:260000,debt:110000,ca:0,cl:0,shares:93000,div:350},
+'TLKM':{eps:240,bvps:1400,rev:150000,ni:24000,eq:140000,debt:60000,ca:60000,cl:70000,shares:99000,div:170},
+'ASII':{eps:800,bvps:5200,rev:320000,ni:32000,eq:180000,debt:90000,ca:150000,cl:110000,shares:40000,div:500},
+'CPIN':{eps:180,bvps:1300,rev:60000,ni:3000,eq:26000,debt:18000,ca:30000,cl:20000,shares:16000,div:60},
+'ICBP':{eps:600,bvps:3000,rev:70000,ni:7000,eq:40000,debt:25000,ca:30000,cl:20000,shares:11000,div:200},
+'UNVR':{eps:180,bvps:300,rev:40000,ni:5000,eq:12000,debt:8000,ca:15000,cl:18000,shares:38000,div:140}
+};
+function num(v){var x=parseFloat(v);return isFinite(x)?x:0;}
+function f1(x){if(x==null||!isFinite(x))return '-';return x.toFixed(1);}
+function f2(x){if(x==null||!isFinite(x))return '-';return x.toFixed(2);}
+function fmt(x){if(x==null||!isFinite(x))return '-';return Math.round(x).toLocaleString('id-ID');}
+function inject(){
+if(document.getElementById('kpStyle'))return;
+var lk=document.createElement('link');
+lk.rel='stylesheet';
+lk.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,900;1,600&family=Outfit:wght@400;600;800&family=IBM+Plex+Mono:wght@500;700&display=swap';
+document.head.appendChild(lk);
+var st=document.createElement('style');st.id='kpStyle';
+st.textContent=''
++'.kp-paper{background:linear-gradient(180deg,#fbf9f4,#f4f1e8);color:#16233a;border-radius:20px;border:1px solid #e3ddcd;box-shadow:0 14px 40px rgba(10,15,30,.35);padding:18px 16px 20px;position:relative;overflow:hidden;font-family:Outfit,system-ui,sans-serif;}'
++'.kp-paper:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(22,35,58,.045) 27px 28px);pointer-events:none;}'
++'.kp-paper>*{position:relative;}'
++'.kp-h{font-family:Fraunces,serif;font-weight:900;font-size:1.5rem;letter-spacing:-.01em;color:#16233a;}'
++'.kp-sub{font-size:.72rem;color:#6b7280;letter-spacing:.08em;text-transform:uppercase;font-weight:600;}'
++'.kp-ekg{width:110px;height:34px;}'
++'.kp-ekg path{fill:none;stroke:#0f766e;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:kpDraw 2.6s linear infinite;}'
++'@keyframes kpDraw{0%{stroke-dashoffset:260;}55%{stroke-dashoffset:0;}100%{stroke-dashoffset:-260;}}'
++'.kp-in{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border-radius:10px;border:1.5px solid #d8d2c0;background:#fffdf8;color:#16233a;font-family:IBM Plex Mono,monospace;font-size:16px;font-weight:500;transition:border .15s,box-shadow .15s;}'
++'.kp-in:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.15);}'
++'.kp-lab{font-size:.68rem;font-weight:600;color:#5b6472;display:flex;justify-content:space-between;gap:6px;}'
++'.kp-unit{color:#9aa9a2;font-weight:500;}'
++'.kp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}'
++'@media(max-width:420px){.kp-grid{grid-template-columns:1fr 1fr;gap:8px;}}'
++'.kp-seg{display:inline-flex;background:#e9e4d6;border-radius:999px;padding:3px;gap:2px;}'
++'.kp-seg button{border:none;background:transparent;padding:7px 14px;border-radius:999px;font-family:Outfit;font-weight:600;font-size:.78rem;color:#5b6472;cursor:pointer;transition:all .18s;}'
++'.kp-seg button.on{background:#16233a;color:#fbf9f4;box-shadow:0 3px 10px rgba(22,35,58,.3);}'
++'.kp-btn{border:none;border-radius:12px;padding:10px 16px;font-family:Outfit;font-weight:800;font-size:.82rem;cursor:pointer;transition:transform .12s,box-shadow .15s;}'
++'.kp-btn:active{transform:scale(.96);}'
++'.kp-teal{background:linear-gradient(120deg,#0f766e,#14b8a6);color:#fff;box-shadow:0 6px 16px rgba(15,118,110,.35);}'
++'.kp-ink{background:#16233a;color:#fbf9f4;}'
++'.kp-ghost{background:#fffdf8;border:1.5px solid #d8d2c0;color:#16233a;}'
++'.kp-tile{background:#fffdf8;border:1px solid #e6e0cf;border-radius:14px;padding:10px 12px;transition:transform .15s,box-shadow .15s;}'
++'.kp-tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(22,35,58,.12);}'
++'.kp-tile .v{font-family:IBM Plex Mono,monospace;font-weight:700;font-size:1.25rem;color:#16233a;}'
++'.kp-tile .l{font-size:.66rem;font-weight:600;color:#6b7280;letter-spacing:.05em;text-transform:uppercase;}'
++'.kp-bar{height:6px;border-radius:6px;background:#ece7d8;margin-top:7px;overflow:hidden;}'
++'.kp-bar i{display:block;height:100%;border-radius:6px;transition:width .5s cubic-bezier(.2,.8,.2,1);}'
++'.kp-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;}'
++'.kp-pulse{animation:kpPulse 1.4s ease-in-out infinite;}'
++'@keyframes kpPulse{0%,100%{opacity:1;}50%{opacity:.35;}}'
++'.kp-grade{font-family:Fraunces,serif;font-weight:900;font-size:3.4rem;line-height:1;}'
++'.kp-ring{transform:rotate(-90deg);}'
++'.kp-ring circle{fill:none;stroke-width:8;stroke-linecap:round;}'
++'.kp-warn{border-radius:12px;padding:8px 10px;font-size:.74rem;font-weight:600;margin-top:6px;display:flex;gap:8px;align-items:flex-start;}'
++'.kp-warn.y{background:#fdf3e0;color:#92610a;border:1px solid #f0dcae;}'
++'.kp-warn.r{background:#fde8ec;color:#9f1239;border:1px solid #f5c2cd;}'
++'.kp-warn.g{background:#e5f5ec;color:#166534;border:1px solid #bfe6cf;}'
++'.kp-tabs{display:flex;gap:4px;border-bottom:2px solid #e6e0cf;margin:14px 0 12px;}'
++'.kp-tabs button{border:none;background:transparent;padding:9px 14px;font-family:Outfit;font-weight:800;font-size:.85rem;color:#8a8f9c;cursor:pointer;position:relative;}'
++'.kp-tabs button.on{color:#0f766e;}'
++'.kp-tabs button.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:3px;background:linear-gradient(90deg,#0f766e,#14b8a6);}'
++'.kp-method{display:flex;justify-content:space-between;align-items:center;background:#fffdf8;border:1px solid #e6e0cf;border-radius:12px;padding:9px 12px;margin-bottom:7px;font-size:.8rem;}'
++'.kp-method .mv{font-family:IBM Plex Mono,monospace;font-weight:700;}'
++'.kp-slider{width:100%;accent-color:#0f766e;}'
++'.kp-hist{max-height:150px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#0f766e #ece7d8;}'
++'.kp-hist::-webkit-scrollbar{width:8px;}'
++'.kp-hist::-webkit-scrollbar-track{background:#ece7d8;border-radius:8px;}'
++'.kp-hist::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#0f766e,#14b8a6);border-radius:8px;}'
++'.kp-note{font-family:Fraunces,serif;font-style:italic;font-size:.9rem;line-height:1.65;color:#334155;background:#fffdf8;border-left:4px solid #0f766e;border-radius:0 12px 12px 0;padding:12px 14px;white-space:pre-wrap;}'
++'.kp-reveal{opacity:0;transform:translateY(10px);animation:kpIn .5s forwards;}'
++'@keyframes kpIn{to{opacity:1;transform:none;}}'
++'.kp-src{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:6px;}'
++'.kp-src.auto{background:#e0f2f1;color:#0f766e;}'
++'.kp-src.manual{background:#fef3c7;color:#92610a;}'
++'.kp-src.cache{background:#e2e8f0;color:#475569;}';
+document.head.appendChild(st);
+}
+var sector='nonbank';
+var tab='vitals';
+var src='manual';
+var undoSnap=null;var undoTimer=0;
+function raw(){
+var g=function(id){var e=document.getElementById(id);return e?num(e.value):0;};
+return{price:g('kpPrice'),eps:g('kpEps'),bvps:g('kpBvps'),rev:g('kpRev'),ni:g('kpNi'),eq:g('kpEq'),debt:g('kpDebt'),ca:g('kpCa'),cl:g('kpCl'),shares:g('kpShares'),div:g('kpDiv'),loans:g('kpLoans'),dep:g('kpDep'),npl:g('kpNpl'),car:g('kpCar'),nim:g('kpNim')};
+}
+function assum(){
+var g=function(id){var e=document.getElementById(id);return e?num(e.value):0;};
+return{g:g('kpG'),r:g('kpR'),pe:g('kpPe')};
+}
+function compute(){
+var r=raw();var a=assum();
+var eps=r.eps>0?r.eps:(r.shares>0?r.ni*1000/r.shares:0);
+var bvps=r.bvps>0?r.bvps:(r.shares>0?r.eq*1000/r.shares:0);
+var per=eps>0?r.price/eps:null;
+var pbv=bvps>0?r.price/bvps:null;
+var roe=r.eq>0?r.ni/r.eq*100:null;
+var der=r.eq>0?r.debt/r.eq*100:null;
+var npm=r.rev>0?r.ni/r.rev*100:null;
+var cr=r.cl>0?r.ca/r.cl:null;
+var ldr=r.dep>0?r.loans/r.dep*100:null;
+var v=[];
+if(sector==='bank'){
+v.push({k:'roe',lab:'ROE',val:roe,unit:'%',good:roe!=null&&roe>=15,warn:roe!=null&&roe>=10&&roe<15,dir:'high',max:30});
+v.push({k:'nim',lab:'NIM',val:r.nim||null,unit:'%',good:r.nim>=4,warn:r.nim>=2.5&&r.nim<4,dir:'high',max:8});
+v.push({k:'car',lab:'CAR',val:r.car||null,unit:'%',good:r.car>=18,warn:r.car>=14&&r.car<18,dir:'high',max:30});
+v.push({k:'npl',lab:'NPL',val:r.npl||null,unit:'%',good:r.npl>0&&r.npl<=2.5,warn:r.npl>2.5&&r.npl<=4,dir:'low',max:8});
+v.push({k:'ldr',lab:'LDR',val:ldr,unit:'%',good:ldr!=null&&ldr>=75&&ldr<=92,warn:ldr!=null&&(ldr>92&&ldr<=100),dir:'range',max:120});
+v.push({k:'per',lab:'PER',val:per,unit:'x',good:per!=null&&per>0&&per<=12,warn:per!=null&&per>12&&per<=18,dir:'low',max:30});
+v.push({k:'pbv',lab:'PBV',val:pbv,unit:'x',good:pbv!=null&&pbv>0&&pbv<=2,warn:pbv!=null&&pbv>2&&pbv<=3.5,dir:'low',max:6});
+}else{
+v.push({k:'roe',lab:'ROE',val:roe,unit:'%',good:roe!=null&&roe>=15,warn:roe!=null&&roe>=10&&roe<15,dir:'high',max:40});
+v.push({k:'npm',lab:'NPM',val:npm,unit:'%',good:npm!=null&&npm>=10,warn:npm!=null&&npm>=5&&npm<10,dir:'high',max:30});
+v.push({k:'der',lab:'DER',val:der,unit:'%',good:der!=null&&der<=100,warn:der!=null&&der>100&&der<=200,dir:'low',max:300});
+v.push({k:'cr',lab:'Current Ratio',val:cr,unit:'x',good:cr!=null&&cr>=1.5,warn:cr!=null&&cr>=1&&cr<1.5,dir:'high',max:3});
+v.push({k:'per',lab:'PER',val:per,unit:'x',good:per!=null&&per>0&&per<=15,warn:per!=null&&per>15&&per<=25,dir:'low',max:40});
+v.push({k:'pbv',lab:'PBV',val:pbv,unit:'x',good:pbv!=null&&pbv>0&&pbv<=3,warn:pbv!=null&&pbv>3&&pbv<=5,dir:'low',max:8});
+}
+var score=0;
+for(var i=0;i<v.length;i++){score+=v[i].good?1:(v[i].warn?0.5:0);}
+score=v.length?score/v.length:0;
+var grade=score>=0.8?'A':score>=0.6?'B':score>=0.4?'C':'D';
+var warns=[];
+if(r.eps<=0&&r.ni<=0)warns.push({t:'r',m:'EPS / laba kosong atau nol — PER & valuasi tidak bisa dihitung. Isi dari KeyStat.'});
+if(roe!=null&&roe>100)warns.push({t:'y',m:'ROE > 100% — cek satuan ekuitas (Miliar Rp) atau laba.'});
+if(roe!=null&&roe<0)warns.push({t:'y',m:'ROE negatif — perusahaan rugi; PER tidak bermakna.'});
+if(sector==='bank'&&der!=null&&der<100)warns.push({t:'y',m:'DER bank < 100% tidak wajar — bank memakai leverage tinggi; gunakan NIM/CAR/NPL.'});
+if(sector==='nonbank'&&der!=null&&der>300)warns.push({t:'y',m:'DER > 300% — leverage sangat tinggi, cek utang.'});
+if(r.ni>r.rev&&r.rev>0)warns.push({t:'r',m:'Laba > Revenue — mustahil; cek angka KeyStat.'});
+if(cr!=null&&cr<1&&sector==='nonbank')warns.push({t:'y',m:'Current Ratio < 1 — liabilitas lancar melebihi aset lancar.'});
+if(r.shares<=0)warns.push({t:'y',m:'Lembar saham kosong — EPS/BVPS fallback tidak bisa dihitung.'});
+if(!warns.length)warns.push({t:'g',m:'Tidak ada anomaly terdeteksi. Angka konsisten secara internal.'});
+var methods=[];
+var g=a.g/100;var rr=a.r/100;
+if(eps>0&&bvps>0)methods.push({k:'graham',lab:'📐 Graham Number',val:Math.sqrt(22.5*eps*bvps),w:sector==='bank'?0.15:0.25});
+if(eps>0)methods.push({k:'pe',lab:'📈 P/E Relatif ('+f1(a.pe)+'x)',val:a.pe*eps,w:0.25});
+if(eps>0&&a.g>0)methods.push({k:'peg',lab:'🚀 PEG wajar (PEG=1)',val:a.g*eps,w:sector==='bank'?0:0.15});
+if(r.div>0&&rr>g)methods.push({k:'ddm',lab:'💰 DDM (dividen)',val:r.div*(1+g)/(rr-g),w:0.2});
+if(eps>0&&rr>g){var fcf=eps*0.7;methods.push({k:'dcf',lab:'🏦 DCF Gordon (FCF 70%)',val:fcf*(1+g)/(rr-g),w:sector==='bank'?0:0.15});}
+if(sector==='bank'&&roe!=null&&bvps>0&&rr>g){var jpb=(roe/100-g)/(rr-g);methods.push({k:'jpbv',lab:'🏛 PBV Wajar (justified)',val:jpb*bvps,w:0.35});}
+var tw=0;for(var m=0;m<methods.length;m++)tw+=methods[m].w;
+var comp=null;
+if(tw>0){var s=0;for(var m2=0;m2<methods.length;m2++)s+=methods[m2].val*methods[m2].w;comp=s/tw;}
+var mos=comp!=null&&comp>0?(comp-r.price)/comp*100:null;
+var sens=[];
+var gs=[a.g-3,a.g,a.g+3];
+for(var sI=0;sI<3;sI++){
+var gg=gs[sI]/100;var ms=[];
+if(eps>0&&bvps>0)ms.push({v:Math.sqrt(22.5*eps*bvps),w:0.25});
+if(eps>0)ms.push({v:a.pe*eps,w:0.25});
+if(r.div>0&&rr>gg)ms.push({v:r.div*(1+gg)/(rr-gg),w:0.25});
+if(eps>0&&rr>gg)ms.push({v:eps*0.7*(1+gg)/(rr-gg),w:0.25});
+var t2=0;for(var q=0;q<ms.length;q++)t2+=ms[q].w;
+var c2=null;if(t2>0){var s2=0;for(var q2=0;q2<ms.length;q2++)s2+=ms[q2].v*ms[q2].w;c2=s2/t2;}
+sens.push({g:gs[sI],val:c2});
+}
+return{r:r,a:a,eps:eps,bvps:bvps,v:v,score:score,grade:grade,warns:warns,methods:methods,comp:comp,mos:mos,sens:sens};
+}
+function statusColor(v){
+if(v.good)return '#16a34a';
+if(v.warn)return '#d97706';
+return '#e11d48';
+}
+function barWidth(v){
+if(v.val==null)return 0;
+var x=Math.abs(v.val)/v.max*100;
+if(x>100)x=100;
+if(v.dir==='low')x=100-x;
+return x;
+}
+function render(){
+var c=compute();
+var vg=document.getElementById('kpVitals');
+if(vg){
+var h='';
+for(var i=0;i<c.v.length;i++){
+var v=c.v[i];var col=statusColor(v);
+h+='<div class="kp-tile kp-reveal" style="animation-delay:'+(i*0.05)+'s">';
+h+='<div class="l"><span class="kp-dot'+(v.warn?' kp-pulse':'')+'" style="background:'+col+'"></span>'+v.lab+'</div>';
+h+='<div class="v">'+f1(v.val)+'<span style="font-size:.7rem;color:#8a8f9c;"> '+v.unit+'</span></div>';
+h+='<div class="kp-bar"><i style="width:'+barWidth(v)+'%;background:'+col+'"></i></div>';
+h+='<div style="font-size:.64rem;color:#8a8f9c;margin-top:4px;">'+(v.good?'Sehat':v.warn?'Waspada':'Perhatian')+'</div>';
+h+='</div>';
+}
+vg.innerHTML=h;
+}
+var gr=document.getElementById('kpGrade');
+if(gr){
+var gcol=c.grade==='A'?'#16a34a':c.grade==='B'?'#0f766e':c.grade==='C'?'#d97706':'#e11d48';
+var circ=2*Math.PI*34;
+var off=circ*(1-c.score);
+gr.innerHTML='<div style="display:flex;align-items:center;gap:16px;">'
++'<svg class="kp-ring" width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="34" stroke="#ece7d8"/><circle cx="43" cy="43" r="34" stroke="'+gcol+'" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" style="transition:stroke-dashoffset .6s;"/></svg>'
++'<div><div class="kp-grade" style="color:'+gcol+'">'+c.grade+'</div><div class="kp-sub">skor '+Math.round(c.score*100)+'/100</div></div>'
++'<div style="flex:1;font-size:.76rem;color:#5b6472;line-height:1.6;">'+(c.grade==='A'?'Fundamental sangat sehat. Layak jadi inti portofolio.':c.grade==='B'?'Sehat dengan beberapa catatan. Layak dengan disiplin.':c.grade==='C'?'Perlu perhatian. Hanya untuk posisi kecil / tesis khusus.':'Berisiko. Hindari kecuali ada tesis turnaround yang kuat.')+'</div>'
++'</div>';
+}
+var wn=document.getElementById('kpWarns');
+if(wn){
+var wh='';
+for(var w=0;w<c.warns.length;w++){wh+='<div class="kp-warn '+c.warns[w].t+'">'+(c.warns[w].t==='r'?'🔴':c.warns[w].t==='y'?'🟡':'')+'<span>'+c.warns[w].m+'</span></div>';}
+wn.innerHTML=wh;
+}
+var me=document.getElementById('kpMethods');
+if(me){
+var mh='';
+if(!c.methods.length)mh='<div style="font-size:.78rem;color:#8a8f9c;">Isi EPS / BVPS / dividen untuk menghitung valuasi.</div>';
+for(var m=0;m<c.methods.length;m++){
+var mm=c.methods[m];
+var rel=c.r.price>0?(mm.val-c.r.price)/c.r.price*100:null;
+var mcol=rel!=null&&rel>0?'#16a34a':'#e11d48';
+mh+='<div class="kp-method"><span>'+mm.lab+'</span><span class="mv" style="color:'+mcol+'">'+fmt(mm.val)+' <span style="font-size:.66rem;color:#8a8f9c;">('+(rel!=null?(rel>=0?'+':'')+f1(rel)+'%':'-')+')</span></span></div>';
+}
+if(c.comp!=null){
+var vcol=c.mos!=null&&c.mos>=20?'#16a34a':c.mos!=null&&c.mos>=0?'#d97706':'#e11d48';
+mh+='<div class="kp-method" style="border:2px solid '+vcol+';background:#fff;"><span style="font-weight:800;">🎯 Composite Fair Value</span><span class="mv" style="color:'+vcol+';font-size:1rem;">'+fmt(c.comp)+'</span></div>';
+mh+='<div style="display:flex;justify-content:space-between;font-size:.8rem;margin-top:6px;"><span style="color:#5b6472;">Margin of Safety</span><strong style="color:'+vcol+'">'+(c.mos!=null?(c.mos>=0?'+':'')+f1(c.mos)+'%':'-')+'</strong></div>';
+mh+='<div style="font-size:.72rem;font-weight:700;color:'+vcol+';margin-top:4px;">'+(c.mos!=null&&c.mos>=30?'🟢 UNDERVALUED dalam — zona akumulasi.':c.mos!=null&&c.mos>=10?'🟡 UNDERVALUED wajar — boleh cicil.':c.mos!=null&&c.mos>=0?'🟠 FAIR — tunggu diskon.':'🔴 OVERVALUED — jangan kejar.')+'</div>';
+}
+me.innerHTML=mh;
+}
+var sv=document.getElementById('kpSens');
+if(sv){
+var sh='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">';
+for(var s=0;s<c.sens.length;s++){
+var ss=c.sens[s];
+var lbl=s===0?'Pesimis':s===1?'Basis':'Optimis';
+sh+='<div class="kp-tile" style="text-align:center;"><div class="l">'+lbl+' g='+f1(ss.g)+'%</div><div class="v" style="font-size:1rem;">'+fmt(ss.val)+'</div></div>';
+}
+sh+='</div>';
+sv.innerHTML=sh;
+}
+var ch=document.getElementById('kpChart');
+if(ch&&c.methods.length){
+var W=300;var rowH=26;var H=c.methods.length*rowH+40;
+var maxV=c.r.price;
+for(var b=0;b<c.methods.length;b++){if(c.methods[b].val>maxV)maxV=c.methods[b].val;}
+if(c.comp!=null&&c.comp>maxV)maxV=c.comp;
+maxV=maxV*1.1||1;
+var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px;display:block;">';
+for(var b2=0;b2<c.methods.length;b2++){
+var y=b2*rowH+14;
+var wv=c.methods[b2].val/maxV*(W-90);
+svg+='<text x="0" y="'+(y+4)+'" font-size="8" fill="#5b6472" font-family="Outfit">'+c.methods[b2].lab.replace(/^[^A-Za-z0-9]+/,'').slice(0,14)+'</text>';
+svg+='<rect x="90" y="'+(y-6)+'" width="'+wv.toFixed(1)+'" height="12" rx="6" fill="url(#kpGrad)"/>';
+svg+='<text x="'+(92+wv).toFixed(1)+'" y="'+(y+4)+'" font-size="8" fill="#16233a" font-family="IBM Plex Mono">'+fmt(c.methods[b2].val)+'</text>';
+}
+var px=c.r.price/maxV*(W-90)+90;
+svg+='<line x1="'+px.toFixed(1)+'" x2="'+px.toFixed(1)+'" y1="4" y2="'+(H-24)+'" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>';
+svg+='<text x="'+px.toFixed(1)+'" y="'+(H-10)+'" font-size="8" fill="#e11d48" text-anchor="middle" font-family="IBM Plex Mono">harga '+fmt(c.r.price)+'</text>';
+svg+='<defs><linearGradient id="kpGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs>';
+svg+='</svg>';
+ch.innerHTML=svg;
+}
+var srcB=document.getElementById('kpSrc');
+if(srcB){
+srcB.className='kp-src '+src;
+srcB.innerText=src==='auto'?'📡 Auto':src==='cache'?'📚 Cache':'✏️ Manual';
+}
+var ag=document.getElementById('kpGVal');if(ag)ag.innerText=f1(c.a.g)+'%';
+var ar=document.getElementById('kpRVal');if(ar)ar.innerText=f1(c.a.r)+'%';
+var ap=document.getElementById('kpPeVal');if(ap)ap.innerText=f1(c.a.pe)+'x';
+}
+function setSector(s){
+sector=s;
+var nb=document.getElementById('kpNonBank');
+var bk=document.getElementById('kpBank');
+if(nb)nb.style.display=s==='nonbank'?'grid':'none';
+if(bk)bk.style.display=s==='bank'?'grid':'none';
+var b1=document.getElementById('kpSegNB');var b2=document.getElementById('kpSegBK');
+if(b1)b1.className=s==='nonbank'?'on':'';
+if(b2)b2.className=s==='bank'?'on':'';
+render();
+}
+function setTab(t){
+tab=t;
+var v=document.getElementById('kpPaneVitals');
+var u=document.getElementById('kpPaneValuasi');
+if(v)v.style.display=t==='vitals'?'block':'none';
+if(u)u.style.display=t==='valuasi'?'block':'none';
+var t1=document.getElementById('kpTabV');var t2=document.getElementById('kpTabU');
+if(t1)t1.className=t==='vitals'?'on':'';
+if(t2)t2.className=t==='valuasi'?'on':'';
+render();
+}
+async function autoFill(){
+var codeEl=document.getElementById('kpCode');
+var code=(codeEl?codeEl.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+if(!code){toast('Isi kode saham dulu.');return;}
+var btn=document.getElementById('kpAuto');
+if(btn){btn.disabled=true;btn.innerText='Mengambil...';}
+var F=null;var source='auto';
+try{
+if(window.GAS_PROXY||typeof GAS_PROXY!=='undefined'){
+var proxy=typeof GAS_PROXY!=='undefined'?GAS_PROXY:window.GAS_PROXY;
+var u='https://query1.finance.yahoo.com/v10/finance/quoteSummary/'+code+'.JK?modules=summaryDetail,defaultKeyStatistics,financialData,incomeStatementHistory,balanceSheetHistory';
+var r=await fetch(proxy+'?url='+encodeURIComponent(u));
+if(r.ok){
+var wrap=JSON.parse(await r.text());
+var j=JSON.parse(wrap.body||'null');
+var res=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0];
+if(res){
+var sd=res.summaryDetail||{},ks=res.defaultKeyStatistics||{},fd=res.financialData||{};
+var inc=res.incomeStatementHistory&&res.incomeStatementHistory.incomeStatementHistory&&res.incomeStatementHistory.incomeStatementHistory[0];
+var bal=res.balanceSheetHistory&&res.balanceSheetHistory.balanceSheetStatements&&res.balanceSheetHistory.balanceSheetStatements[0];
+function n(o){return o&&o.raw!=null?o.raw:null;}
+F={eps:n(ks.trailingEps),bvps:n(ks.bookValue),rev:inc?n(inc.totalRevenue):null,ni:inc?n(inc.netIncome):null,eq:bal?n(bal.totalStockholderEquity):null,debt:bal?n(bal.totalDebt)||n(fd.totalDebt):n(fd.totalDebt),ca:bal?n(bal.totalCurrentAssets):null,cl:bal?n(bal.totalCurrentLiabilities):null,shares:n(ks.sharesOutstanding),div:n(sd.dividendRate)};
+}
+}
+}
+}catch(e){F=null;}
+if(!F&&CACHE[code]){F=CACHE[code];source='cache';}
+if(!F){toast('Data '+code+' tidak tersedia. Isi manual dari KeyStat.');if(btn){btn.disabled=false;btn.innerText='🔄 Isi Otomatis';}return;}
+function set(id,val,scale){
+var e=document.getElementById(id);
+if(e&&val!=null&&isFinite(val))e.value=Math.round(val/(scale||1)*100)/100;
+}
+var price=(typeof cachePrice==='function'&&cachePrice(code))||null;
+if(!price&&window.SW){try{var cd=await SW.candle(code,'1y');var A=SW.arrays(cd);price=A.c[A.c.length-1];}catch(e2){}}
+set('kpPrice',price,1);
+set('kpEps',F.eps,1);
+set('kpBvps',F.bvps,1);
+set('kpRev',F.rev,1e9);
+set('kpNi',F.ni,1e9);
+set('kpEq',F.eq,1e9);
+set('kpDebt',F.debt,1e9);
+set('kpCa',F.ca,1e9);
+set('kpCl',F.cl,1e9);
+set('kpShares',F.shares,1e6);
+set('kpDiv',F.div,1);
+src=source;
+if(btn){btn.disabled=false;btn.innerText='🔄 Isi Otomatis';}
+toast(source==='cache'?'📚 '+code+' dari cache (perkiraan) — verifikasi manual.':'📡 '+code+' terisi dari Yahoo — koreksi bila perlu.');
+render();
+}
+function hist(){var a=lsJSON('klinikpro_hist',[]);return Array.isArray(a)?a:[];}
+function saveHist(a){saveLS('klinikpro_hist',a);}
+function renderHist(){
+var sel=document.getElementById('kpHist');
+if(!sel)return;
+var h=hist();
+var o='<option value="">Riwayat...</option>';
+for(var i=0;i<h.length;i++){o+='<option value="'+i+'">'+h[i].code+' '+h[i].grade+' '+new Date(h[i].t).toLocaleDateString('id-ID')+'</option>';}
+sel.innerHTML=o;
+}
+function showUndo(label){
+var bar=document.getElementById('kpUndo');
+if(!bar)return;
+bar.style.display='flex';
+bar.innerHTML='<span style="font-size:.74rem;color:#92610a;">⚠ '+label+'</span><button class="kp-btn kp-ghost" style="padding:6px 10px;" onclick="KLINIKPRO.undo()">↩ Undo</button>';
+clearTimeout(undoTimer);
+undoTimer=setTimeout(function(){bar.style.display='none';undoSnap=null;},9000);
+}
+function mount(){
+var tabEl=document.getElementById('tab-klinik');
+if(!tabEl){setTimeout(mount,900);return;}
+if(document.getElementById('klinikproCard'))return;
+inject();
+var card=document.createElement('div');
+card.className='card';card.id='klinikproCard';
+card.style.background='transparent';card.style.border='none';card.style.boxShadow='none';card.style.padding='0';
+var h='<div class="kp-paper">';
+h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">';
+h+='<div><div class="kp-h">🩺 Klinik Pro</div><div class="kp-sub">Rekam medis & valuasi emiten</div></div>';
+h+='<svg class="kp-ekg" viewBox="0 0 110 34"><path d="M0 17 L18 17 L24 17 L28 6 L33 28 L38 12 L42 17 L60 17 L66 17 L70 8 L75 26 L80 14 L84 17 L110 17"/></svg>';
+h+='</div>';
+h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">';
+h+='<input id="kpCode" class="kp-in" style="width:110px;margin-top:0;" placeholder="KODE">';
+h+='<button class="kp-btn kp-teal" id="kpAuto" onclick="KLINIKPRO.auto()">🔄 Isi Otomatis</button>';
+h+='<span class="kp-seg"><button id="kpSegNB" class="on" onclick="KLINIKPRO.sector(\'nonbank\')">Non-Bank</button><button id="kpSegBK" onclick="KLINIKPRO.sector(\'bank\')">Bank</button></span>';
+h+='<span id="kpSrc" class="kp-src manual">✏️ Manual</span>';
+h+='</div>';
+h+='<div class="kp-tabs"><button id="kpTabV" class="on" onclick="KLINIKPRO.tab(\'vitals\')">🫀 Vitals</button><button id="kpTabU" onclick="KLINIKPRO.tab(\'valuasi\')">💎 Valuasi</button></div>';
+h+='<div id="kpPaneVitals">';
+h+='<div class="kp-sub" style="margin-bottom:6px;">Data mentah dari KeyStat — rasio dihitung otomatis</div>';
+h+='<div class="kp-grid" id="kpNonBank">';
+var fields=[['kpPrice','Harga','Rp'],['kpEps','EPS TTM','Rp'],['kpBvps','BVPS','Rp'],['kpRev','Revenue','Miliar'],['kpNi','Laba Bersih','Miliar'],['kpEq','Ekuitas','Miliar'],['kpDebt','Utang Berbunga','Miliar'],['kpCa','Aset Lancar','Miliar'],['kpCl','Liabilitas Lancar','Miliar'],['kpShares','Lembar Saham','Juta'],['kpDiv','Dividen/thn','Rp']];
+for(var f=0;f<fields.length;f++){
+h+='<div><div class="kp-lab"><span>'+fields[f][1]+'</span><span class="kp-unit">'+fields[f][2]+'</span></div><input id="'+fields[f][0]+'" type="number" step="any" class="kp-in" oninput="KLINIKPRO.manual()"></div>';
+}
+h+='</div>';
+h+='<div class="kp-grid" id="kpBank" style="display:none;">';
+var bf=[['kpLoans','Kredit','Miliar'],['kpDep','Dana Pihak Ketiga','Miliar'],['kpNpl','NPL','%'],['kpCar','CAR','%'],['kpNim','NIM','%']];
+for(var b=0;b<bf.length;b++){
+h+='<div><div class="kp-lab"><span>'+bf[b][1]+'</span><span class="kp-unit">'+bf[b][2]+'</span></div><input id="'+bf[b][0]+'" type="number" step="any" class="kp-in" oninput="KLINIKPRO.manual()"></div>';
+}
+h+='</div>';
+h+='<div id="kpGrade" style="margin:14px 0;"></div>';
+h+='<div class="kp-grid" id="kpVitals"></div>';
+h+='<div id="kpWarns"></div>';
+h+='</div>';
+h+='<div id="kpPaneValuasi" style="display:none;">';
+h+='<div class="kp-sub" style="margin-bottom:6px;">Asumsi — geser untuk sensitivitas</div>';
+h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">';
+h+='<div><div class="kp-lab"><span>Growth g</span><span id="kpGVal">8%</span></div><input id="kpG" type="range" min="0" max="25" step="0.5" value="8" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
+h+='<div><div class="kp-lab"><span>Discount r</span><span id="kpRVal">10%</span></div><input id="kpR" type="range" min="6" max="18" step="0.5" value="10" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
+h+='<div><div class="kp-lab"><span>PER historis</span><span id="kpPeVal">15x</span></div><input id="kpPe" type="range" min="5" max="40" step="0.5" value="15" class="kp-slider" oninput="KLINIKPRO.render()"></div>';
+h+='</div>';
+h+='<div id="kpMethods" style="margin-top:12px;"></div>';
+h+='<div class="kp-sub" style="margin:12px 0 6px;">Sensitivitas growth</div>';
+h+='<div id="kpSens"></div>';
+h+='<div class="kp-sub" style="margin:12px 0 6px;">Peta harga wajar vs harga sekarang</div>';
+h+='<div id="kpChart"></div>';
+h+='</div>';
+h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">';
+h+='<button class="kp-btn kp-ink" onclick="KLINIKPRO.save()">💾 Simpan Snapshot</button>';
+h+='<select id="kpHist" class="kp-in" style="width:150px;margin-top:0;"></select>';
+h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.load()">📂</button>';
+h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.del()">🗑</button>';
+h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.ai()">🧠 Opini Dokter</button>';
+h+='<button class="kp-btn kp-ghost" onclick="KLINIKPRO.copy()">📋 Salin</button>';
+h+='</div>';
+h+='<div id="kpUndo" style="display:none;gap:8px;align-items:center;margin-top:8px;"></div>';
+h+='<div id="kpNote" style="margin-top:10px;"></div>';
+h+='<div style="font-size:.64rem;color:#9aa9a2;margin-top:10px;line-height:1.6;">Satuan: uang Miliar Rp, lembar Juta, harga/EPS/BVPS/dividen Rp. Auto-fetch bisa salah untuk emiten ID — <strong>manual override selalu menang</strong>. Bukan rekomendasi beli.</div>';
+h+='</div>';
+card.innerHTML=h;
+tabEl.insertBefore(card,tabEl.firstChild);
+renderHist();
+setSector('nonbank');
+setTab('vitals');
+render();
+}
+window.KLINIKPRO={
+auto:autoFill,
+sector:setSector,
+tab:setTab,
+render:render,
+manual:function(){src='manual';render();},
+save:function(){
+var c=compute();
+var codeEl=document.getElementById('kpCode');
+var code=(codeEl?codeEl.value:'').toUpperCase()||'-';
+var h=hist();
+h.unshift({t:Date.now(),code:code,sector:sector,grade:c.grade,score:c.score,comp:c.comp,mos:c.mos,raw:c.r});
+if(h.length>12)h=h.slice(0,12);
+saveHist(h);
+renderHist();
+toast('💾 Snapshot '+code+' ('+c.grade+') tersimpan.');
+},
+load:function(){
+var sel=document.getElementById('kpHist');
+var h=hist();var i=sel?parseInt(sel.value,10):-1;
+if(!h[i]){toast('Pilih riwayat dulu.');return;}
+var s=h[i];
+var map={kpPrice:'price',kpEps:'eps',kpBvps:'bvps',kpRev:'rev',kpNi:'ni',kpEq:'eq',kpDebt:'debt',kpCa:'ca',kpCl:'cl',kpShares:'shares',kpDiv:'div',kpLoans:'loans',kpDep:'dep',kpNpl:'npl',kpCar:'car',kpNim:'nim'};
+for(var k in map){var e=document.getElementById(k);if(e)e.value=s.raw[map[k]]||'';}
+var ce=document.getElementById('kpCode');if(ce)ce.value=s.code;
+setSector(s.sector||'nonbank');
+src='manual';
+toast('📂 Snapshot '+s.code+' dimuat.');
+render();
+},
+del:function(){
+var sel=document.getElementById('kpHist');
+var h=hist();var i=sel?parseInt(sel.value,10):-1;
+if(!h[i]){toast('Pilih riwayat dulu.');return;}
+undoSnap=h.slice();
+var code=h[i].code;
+h.splice(i,1);saveHist(h);renderHist();
+showUndo('Snapshot '+code+' dihapus.');
+},
+undo:function(){
+if(!undoSnap){toast('Tidak ada yang bisa di-undo.');return;}
+saveHist(undoSnap);undoSnap=null;
+var bar=document.getElementById('kpUndo');if(bar)bar.style.display='none';
+renderHist();toast('↩ Undo berhasil.');
+},
+ai:async function(){
+var c=compute();
+var note=document.getElementById('kpNote');
+if(!note)return;
+note.innerHTML='<div class="kp-note">🩺 Dokter sedang memeriksa...</div>';
+var codeEl=document.getElementById('kpCode');
+var code=(codeEl?codeEl.value:'').toUpperCase()||'-';
+var L=[];
+L.push('Saham '+code+' sektor '+sector+'. Grade '+c.grade+' skor '+Math.round(c.score*100)+'/100.');
+for(var i=0;i<c.v.length;i++){L.push(c.v[i].lab+' '+f1(c.v[i].val)+c.v[i].unit);}
+if(c.comp!=null)L.push('Composite fair value '+fmt(c.comp)+' vs harga '+fmt(c.r.price)+' MOS '+(c.mos!=null?f1(c.mos)+'%':'-')+'.');
+var prompt='Anda dokter fundamental saham Indonesia. Data pasien:'+NL+L.join(NL)+NL+NL+'Tulis catatan dokter: 2 kalimat diagnosis + 1 kalimat resep (tindakan konkret). Maks 70 kata, bahasa Indonesia, tanpa basa-basi.';
+try{
+var txt=await window.callLLM(prompt);
+note.innerHTML='<div class="kp-note">'+esc(txt)+'</div>';
+}catch(e){note.innerHTML='<div class="kp-note">⚠ AI gagal: '+esc(e.message)+'</div>';}
+},
+copy:function(){
+var c=compute();
+var codeEl=document.getElementById('kpCode');
+var code=(codeEl?codeEl.value:'').toUpperCase()||'-';
+var t='KLINIK PRO '+code+' ('+sector+')'+NL+'Grade '+c.grade+' skor '+Math.round(c.score*100)+'/100'+NL;
+for(var i=0;i<c.v.length;i++){t+=c.v[i].lab+' '+f1(c.v[i].val)+c.v[i].unit+NL;}
+if(c.comp!=null)t+='Fair value '+fmt(c.comp)+' MOS '+(c.mos!=null?f1(c.mos)+'%':'-')+NL;
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('📋 Hasil klinik disalin.');}).catch(function(){window.prompt('Salin:',t);});}
+else window.prompt('Salin:',t);
+}
+};
+setTimeout(mount,1200);
+})();
+/* END klinikpro v1 */
