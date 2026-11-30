@@ -1,7 +1,6 @@
-/* klinikpro v1 - Klinik Saham & Harga Wajar: auto-fetch + manual override + validasi anomaly + multi-metode valuasi */
+/* klinikpro v2 - Replace total kartu HTML lama dengan Klinik Pro + Harga Wajar Pro */
 (function(){
-if(!window.P||!window.SW)return;
-var SW=window.SW;
+if(!window.P)return;
 var FUND_CACHE={
 'BBCA':{pe:24,pbv:4.5,roe:20,de:800,cr:1.1,eps:250,bvps:1200,div:150,g:10},
 'BBRI':{pe:13,pbv:2.2,roe:17,de:700,cr:1.0,eps:240,bvps:1400,div:120,g:12},
@@ -18,19 +17,11 @@ var FUND_CACHE={
 'ANTM':{pe:15,pbv:2,roe:15,de:40,cr:1.5,eps:100,bvps:500,div:10,g:20},
 'MDKA':{pe:20,pbv:2.5,roe:12,de:50,cr:1.3,eps:35,bvps:140,div:2,g:15},
 'CPIN':{pe:20,pbv:3,roe:15,de:60,cr:1.2,eps:115,bvps:770,div:11,g:20},
-'NCKL':{pe:25,pbv:3,roe:12,de:50,cr:1.4,eps:28,bvps:240,div:4,g:30}
+'NCKL':{pe:25,pbv:3,roe:12,de:50,cr:1.4,eps:28,bvps:240,div:4,g:30},
+'DEWA':{pe:2.4,pbv:1.3,roe:70,de:76,cr:0.7,eps:1200,bvps:920,div:0,g:5}
 };
 var BANK_CODES=['BBCA','BBRI','BMRI','BBNI','BRIS','BBTN','BNGA','BNII','BACA'];
 function isBank(code){return BANK_CODES.indexOf(code.toUpperCase())>=0;}
-function hideOld(){
-var cards=document.querySelectorAll('#tab-klinik .card');
-for(var i=0;i<cards.length;i++){
-var t=(cards[i].innerText||'').toUpperCase();
-if(t.indexOf('KLINIK')>=0||t.indexOf('HARGA WAJAR')>=0||t.indexOf('GRAHAM')>=0){
-cards[i].style.display='none';
-}
-}
-}
 function fmt(n){if(n==null||!isFinite(n))return '-';return Math.round(n).toLocaleString('id-ID');}
 function f2(n){if(n==null||!isFinite(n))return '-';return n.toFixed(2);}
 async function fetchData(code){
@@ -64,13 +55,29 @@ var cache=FUND_CACHE[c];
 if(cache)return{pe:cache.pe,pbv:cache.pbv,roe:cache.roe,de:cache.de,cr:cache.cr,eps:cache.eps,bvps:cache.bvps,div:cache.div,g:cache.g,src:'cache'};
 return null;
 }
-function mount(){
+function replaceOldCards(){
 var tab=document.getElementById('tab-klinik');
-if(!tab){setTimeout(mount,900);return;}
-if(document.getElementById('klinikproCard'))return;
-hideOld();
-var card=document.createElement('div');
-card.className='card';card.id='klinikproCard';
+if(!tab)return;
+var cards=tab.querySelectorAll('.card');
+var klinikCard=null;
+var grahamCard=null;
+for(var i=0;i<cards.length;i++){
+var t=(cards[i].innerText||'').toUpperCase();
+if(t.indexOf('KLINIK')>=0&&!klinikCard)klinikCard=cards[i];
+if(t.indexOf('GRAHAM')>=0||t.indexOf('HARGA WAJAR')>=0)grahamCard=cards[i];
+}
+if(klinikCard){
+klinikCard.innerHTML=getKlinikHTML();
+klinikCard.id='klinikproCard';
+initKlinik();
+}
+if(grahamCard){
+grahamCard.innerHTML=getFVHTML();
+grahamCard.id='fairvalueproCard';
+initFV();
+}
+}
+function getKlinikHTML(){
 var h='<div class="card-title"><span>🏥 Klinik Pro</span><span class="agent-pill master">Auto + Manual + Validasi</span></div>';
 h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">';
 h+='<input id="kpCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Kode Saham (BBCA)">';
@@ -98,37 +105,36 @@ h+='<div id="kpVerdict" style="font-size:1rem;font-weight:700;color:var(--text-m
 h+='</div>';
 h+='<div id="kpBars" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>';
 h+='</div>';
-card.innerHTML=h;
-tab.insertBefore(card,tab.firstChild);
-var fvCard=document.createElement('div');
-fvCard.className='card';fvCard.id='fairvalueproCard';
-var h2='<div class="card-title"><span>💰 Harga Wajar Pro</span><span class="agent-pill master">Multi-Metode + MOS</span></div>';
-h2+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">';
-h2+='<input id="fvCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Kode Saham">';
-h2+='<button class="btn-copy" style="margin-top:0;" onclick="KLINIKPRO.autoFV()">🔄 Auto</button>';
-h2+='<button class="btn-copy" style="margin-top:0;" onclick="KLINIKPRO.calcFV()">🧮 Hitung</button>';
-h2+='</div>';
-h2+='<div id="fvInputs" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">';
+return h;
+}
+function getFVHTML(){
+var h='<div class="card-title"><span>💰 Harga Wajar Pro</span><span class="agent-pill master">Multi-Metode + MOS</span></div>';
+h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">';
+h+='<input id="fvCode" class="fv-input" style="flex:1;margin-top:0;" placeholder="Kode Saham">';
+h+='<button class="btn-copy" style="margin-top:0;" onclick="KLINIKPRO.autoFV()">🔄 Auto</button>';
+h+='<button class="btn-copy" style="margin-top:0;" onclick="KLINIKPRO.calcFV()">🧮 Hitung</button>';
+h+='</div>';
+h+='<div id="fvInputs" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">';
 var fvFields=[['price','Harga Saat Ini'],['eps','EPS TTM'],['bvps','BVPS'],['div','Dividen/Saham'],['g','Growth % (10=10%)']];
 for(var j=0;j<fvFields.length;j++){
-h2+='<div style="position:relative;">';
-h2+='<label style="font-size:0.7rem;color:var(--text-muted);">'+fvFields[j][1]+' <span id="fvSrc_'+fvFields[j][0]+'" style="font-size:0.6rem;color:#64748b;">(manual)</span></label>';
-h2+='<input id="fv_'+fvFields[j][0]+'" type="number" step="any" class="fv-input" style="margin-top:4px;" oninput="KLINIKPRO.markManualFV(\''+fvFields[j][0]+'\')">';
-h2+='</div>';
+h+='<div style="position:relative;">';
+h+='<label style="font-size:0.7rem;color:var(--text-muted);">'+fvFields[j][1]+' <span id="fvSrc_'+fvFields[j][0]+'" style="font-size:0.6rem;color:#64748b;">(manual)</span></label>';
+h+='<input id="fv_'+fvFields[j][0]+'" type="number" step="any" class="fv-input" style="margin-top:4px;" oninput="KLINIKPRO.markManualFV(\''+fvFields[j][0]+'\')">';
+h+='</div>';
 }
-h2+='</div>';
-h2+='<div id="fvResult" style="display:none;">';
-h2+='<div style="font-size:0.74rem;font-weight:800;color:#fff;margin-bottom:8px;">📐 Valuasi Multi-Metode</div>';
-h2+='<div id="fvMethods" style="display:grid;gap:8px;margin-bottom:12px;"></div>';
-h2+='<div style="text-align:center;padding:16px;border:2px solid var(--green);border-radius:16px;background:rgba(34,197,94,.05);">';
-h2+='<div style="font-size:0.7rem;color:var(--text-muted);">HARGA WAJAR KOMPOSIT</div>';
-h2+='<div id="fvComposite" style="font-size:2rem;font-weight:900;color:var(--green);">-</div>';
-h2+='<div id="fvMOS" style="font-size:0.9rem;font-weight:700;color:var(--yellow);">Margin of Safety: -</div>';
-h2+='</div>';
-h2+='</div>';
-fvCard.innerHTML=h2;
-card.after(fvCard);
+h+='</div>';
+h+='<div id="fvResult" style="display:none;">';
+h+='<div style="font-size:0.74rem;font-weight:800;color:#fff;margin-bottom:8px;">📐 Valuasi Multi-Metode</div>';
+h+='<div id="fvMethods" style="display:grid;gap:8px;margin-bottom:12px;"></div>';
+h+='<div style="text-align:center;padding:16px;border:2px solid var(--green);border-radius:16px;background:rgba(34,197,94,.05);">';
+h+='<div style="font-size:0.7rem;color:var(--text-muted);">HARGA WAJAR KOMPOSIT</div>';
+h+='<div id="fvComposite" style="font-size:2rem;font-weight:900;color:var(--green);">-</div>';
+h+='<div id="fvMOS" style="font-size:0.9rem;font-weight:700;color:var(--yellow);">Margin of Safety: -</div>';
+h+='</div>';
+h+='</div>';
+return h;
 }
+function initKlinik(){
 window.KLINIKPRO={
 setSector:function(s){
 document.getElementById('kpBank').style.background=s==='bank'?'var(--green)':'var(--card-bg)';
@@ -233,8 +239,11 @@ barsHtml+='</div>';
 }
 document.getElementById('kpBars').innerHTML=barsHtml;
 document.getElementById('kpResult').style.display='block';
-},
-calcFV:function(){
+}
+};
+}
+function initFV(){
+window.KLINIKPRO.calcFV=function(){
 var price=parseFloat(document.getElementById('fv_price').value)||0;
 var eps=parseFloat(document.getElementById('fv_eps').value)||0;
 var bvps=parseFloat(document.getElementById('fv_bvps').value)||0;
@@ -273,8 +282,8 @@ var mosEl=document.getElementById('fvMOS');
 mosEl.innerText='Margin of Safety: '+(mos>=0?'+':'')+mos.toFixed(1)+'%';
 mosEl.style.color=mos>30?'var(--green)':mos>10?'var(--yellow)':'var(--red)';
 document.getElementById('fvResult').style.display='block';
-}
 };
-setTimeout(mount,1200);
+}
+setTimeout(function(){replaceOldCards();},1500);
 })();
-/* END klinikpro v1 */
+/* END klinikpro v2 */
